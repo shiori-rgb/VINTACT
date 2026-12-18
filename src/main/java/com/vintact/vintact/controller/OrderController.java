@@ -1,0 +1,32 @@
+package com.vintact.vintact.controller;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+@RequestMapping("/service-records/{tableId}/orders")
+public class OrderController {
+    private final JdbcTemplate jdbc;
+    public OrderController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    @GetMapping("/new")
+    public String form(@PathVariable Long tableId, Model model) {
+        model.addAttribute("tableId", tableId);
+        model.addAttribute("myWines", jdbc.queryForList("SELECT mw.id, mw.wine_id AS wineId, w.name, mw.bottle_price AS bottlePrice FROM my_wines mw JOIN wines w ON w.id=mw.wine_id WHERE mw.is_active=TRUE ORDER BY w.name"));
+        return "service/order-form";
+    }
+
+    @PostMapping
+    public String save(@PathVariable Long tableId, @RequestParam Long myWineId, @RequestParam(defaultValue="0") Long discountAmount) {
+        Map<String,Object> wine = jdbc.queryForMap("SELECT wine_id,bottle_price FROM my_wines WHERE id=? AND is_active=TRUE", myWineId);
+        long bottlePrice = ((Number) wine.get("bottle_price")).longValue();
+        long discount = Math.max(0, Math.min(discountAmount, bottlePrice));
+        long finalAmount = bottlePrice - discount;
+        jdbc.update("INSERT INTO orders(service_table_id,wine_id,ordered_at,bottle_price,discount_amount,final_amount) VALUES(?,?,CURRENT_TIMESTAMP,?,?,?)", tableId, wine.get("wine_id"), bottlePrice, discount, finalAmount);
+        return "redirect:/service-records/" + tableId + "?saved=order";
+    }
+}
