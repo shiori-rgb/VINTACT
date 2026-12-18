@@ -1,0 +1,3 @@
+package com.vintact.vintact.mapper;
+import com.vintact.vintact.domain.MyWine; import org.apache.ibatis.annotations.*; import java.util.List;
+@Mapper public interface MyWineMapper { @Select("SELECT m.id,m.wine_id AS wineId,w.name AS wineName,m.bottle_price AS bottlePrice,m.memo,m.is_active AS active FROM my_wines m JOIN wines w ON w.id=m.wine_id WHERE m.is_active=TRUE ORDER BY w.name") List<MyWine> findActive(); @Insert("INSERT INTO my_wines(wine_id,bottle_price,memo) VALUES(#{wineId},#{bottlePrice},#{memo})") @Options(useGeneratedKeys=true,keyProperty="id") int insert(MyWine wine); @Select("SELECT bottle_price FROM my_wines WHERE wine_id=#{wineId} AND is_active=TRUE ORDER BY id DESC LIMIT 1") java.math.BigDecimal priceForWine(@Param("wineId") Long wineId); }

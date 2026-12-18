@@ -1,0 +1,3 @@
+package com.vintact.vintact.controller;
+import org.springframework.stereotype.Controller; import org.springframework.ui.Model; import org.springframework.web.bind.annotation.*; import com.vintact.vintact.service.*;
+@Controller public class HomeController { private final WineService wines; private final ServiceTableService tables; public HomeController(WineService w,ServiceTableService t){wines=w;tables=t;} @GetMapping({"/","/home"}) public String home(Model m){m.addAttribute("wineCount",wines.search(null).size());m.addAttribute("myWineCount",wines.active().size());m.addAttribute("dayCount",tables.days().size());return "home";} }

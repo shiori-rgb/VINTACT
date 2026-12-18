@@ -1,0 +1,2 @@
+package com.vintact.vintact.domain;
+import java.time.LocalDate; public class BusinessDay { private Long id; private LocalDate businessDate; private String note; private int tableCount; public Long getId(){return id;} public void setId(Long v){id=v;} public LocalDate getBusinessDate(){return businessDate;} public void setBusinessDate(LocalDate v){businessDate=v;} public String getNote(){return note;} public void setNote(String v){note=v;} public int getTableCount(){return tableCount;} public void setTableCount(int v){tableCount=v;} }
