@@ -172,3 +172,11 @@ main,
 .page-title h1 {
   margin-left: -4px;
 }
+
+/* 各画面の枠幅をカレンダーと統一 */
+main .form,
+main .external-lookup,
+main .detail,
+main .panel {
+  max-width: 100%;
+}
