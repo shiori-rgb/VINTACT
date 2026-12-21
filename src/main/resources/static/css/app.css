@@ -180,3 +180,6 @@ main .detail,
 main .panel {
   max-width: 100%;
 }
+nav {
+  align-items: center;
+}
