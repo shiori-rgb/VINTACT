@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS wines (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(200) NOT NULL, original_name VARCHAR(200), producer VARCHAR(200) NOT NULL,
- wine_type VARCHAR(30) NOT NULL, country VARCHAR(100) NOT NULL, region VARCHAR(150), appellation VARCHAR(150),
+ wine_type VARCHAR(30) NOT NULL, country VARCHAR(100) NOT NULL, region VARCHAR(150), appellation VARCHAR(150), characteristics VARCHAR(1000),
  reference_price DECIMAL(12,0), image_path VARCHAR(500), source_text VARCHAR(1000), is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  INDEX idx_wines_search (name, producer, country)
