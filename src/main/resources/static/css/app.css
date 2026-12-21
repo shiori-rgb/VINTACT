@@ -121,3 +121,54 @@ main,
 .login .form {
   max-width: 100%;
 }
+
+.external-lookup {
+  max-width: 620px;
+  margin: 24px 0 30px;
+  padding: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.external-lookup h2 {
+  margin-top: 0;
+}
+
+.external-lookup .muted {
+  padding: 8px 0;
+}
+
+.external-results {
+  display: grid;
+  gap: 8px;
+}
+
+.external-result {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.external-result:hover {
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+
+.my-wines-page > h1 {
+  margin-bottom: 10px;
+}
+
+.my-wines-page > .muted {
+  padding: 15px 0;
+}
+
+.my-wines-page > .panel {
+  margin: 15px 0;
+}
+
+.page-title h1 {
+  margin-left: -4px;
+}
