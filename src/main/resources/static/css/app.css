@@ -45,18 +45,6 @@ main,
   box-shadow: var(--shadow);
 }
 
-.calendar-record-form {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  padding: 26px;
-  box-shadow: var(--shadow);
-  margin-bottom: 30px;
-}
-
-.calendar-record-form .form {
-  max-width: 100%;
-}
-
 .calendar-heading,
 .calendar-weekdays,
 .calendar-grid {
