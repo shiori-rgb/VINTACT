@@ -18,6 +18,10 @@ main {
   padding: 0;
 }
 
+.panel .form.compact {
+  max-width: 100%;
+}
+
 /* ホーム画面の左端と文字揃えを統一 */
 main,
 .hero,
@@ -106,4 +110,14 @@ main,
   .calendar-panel{padding:12px}
   .calendar-day{min-height:48px;padding:8px;font-size:13px}
   .calendar-heading .button{padding:9px 10px;font-size:11px}
+}
+
+/* ログイン画面を他ページと同じ幅で中央配置 */
+.login {
+  max-width: 620px;
+  margin: 64px auto;
+}
+
+.login .form {
+  max-width: 100%;
 }
