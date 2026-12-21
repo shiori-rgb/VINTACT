@@ -309,6 +309,26 @@ nav {
 .simple-head { color: var(--muted); font-size: 12px; }
 .chart-row { position: relative; }
 .sales-bar { grid-column: 1 / -1; display: block; height: 5px; background: linear-gradient(90deg, var(--accent), var(--wine)); border-radius: 4px; }
+.customer-search-panel { margin: 0 0 30px; padding: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.customer-search-panel h2 { margin-top: 0; color: var(--wine); font-weight: 500; }
+.customer-search-form { display: flex; gap: 10px; max-width: 700px; }
+.customer-search-form input { flex: 1; }
+.customer-history { display: grid; gap: 8px; margin-top: 18px; }
+.customer-history-row { display: grid; grid-template-columns: 130px 220px 1fr; gap: 16px; padding: 14px; border: 1px solid var(--line); background: #fffefa; color: inherit; text-decoration: none; }
+.customer-history-row:hover { border-color: var(--accent); }
+.customer-history-row span { color: var(--muted); }
+.calendar-day.today { border: 2px solid #6fa69b; background: #edf8f5; color: #39766d; box-shadow: 0 0 0 2px rgba(111,166,155,.18); }
+.calendar-day.has-records.today { border-color: #5b978c; background: #e7f4f0; color: #326e65; }
+@media(max-width:650px){.customer-search-form{flex-direction:column}.customer-history-row{grid-template-columns:1fr}.customer-history-row span{font-size:13px}}
+.recommendations-page > h1,
+.recommendations-page > .recommendation-form,
+.recommendations-page > .recommendation-note,
+.recommendations-page > .recommendation-empty,
+.recommendations-page > .cards { margin-left: 0; margin-right: auto; text-align: left; }
+.recommendation-form { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 30px 0; max-width: 100%; }
+.recommendation-form input { width: 100%; }
+.recommendation-form button { width: 180px; }
+.recommendation-note, .recommendation-empty { padding-left: 0; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }
 .frequent-wines { display: flex; flex-wrap: wrap; gap: 10px; }

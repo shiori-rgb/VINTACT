@@ -1,0 +1,58 @@
+package com.vintact.vintact.controller;
+
+import com.vintact.vintact.domain.BusinessDay;
+import com.vintact.vintact.domain.CalendarCell;
+import com.vintact.vintact.service.ServiceTableService;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+@Controller
+@RequestMapping("/service-records")
+public class CalendarViewController {
+    private final ServiceTableService service;
+    private final JdbcTemplate jdbc;
+
+    public CalendarViewController(ServiceTableService service, JdbcTemplate jdbc) {
+        this.service = service;
+        this.jdbc = jdbc;
+    }
+
+    @GetMapping("/calendar-new")
+    public String calendar(@RequestParam(required = false) Integer year,
+                           @RequestParam(required = false) Integer month,
+                           @RequestParam(required = false) String customer,
+                           Model model) {
+        YearMonth target = YearMonth.of(year == null ? LocalDate.now().getYear() : year, month == null ? LocalDate.now().getMonthValue() : month);
+        List<BusinessDay> days = service.days();
+        Map<LocalDate, BusinessDay> registered = days.stream().collect(Collectors.toMap(BusinessDay::getBusinessDate, d -> d, (a, b) -> a));
+        LocalDate first = target.atDay(1);
+        int start = first.getDayOfWeek().getValue() % 7;
+        int cells = ((start + target.lengthOfMonth() + 6) / 7) * 7;
+        List<CalendarCell> calendarCells = IntStream.range(0, cells).mapToObj(i -> {
+            LocalDate date = first.minusDays(start).plusDays(i);
+            BusinessDay day = registered.get(date);
+            return new CalendarCell(date, day == null ? null : day.getId(), day != null);
+        }).toList();
+        String keyword = customer == null ? "" : customer.trim();
+        List<Map<String, Object>> customerRecords = keyword.isBlank() ? List.of() : jdbc.queryForList("SELECT st.id,bd.business_date,st.visited_at,st.table_label,COALESCE(st.customer_name,c.management_name) AS customer_name FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id LEFT JOIN customers c ON c.id=st.customer_id WHERE st.status='ACTIVE' AND COALESCE(st.customer_name,c.management_name) LIKE ? ORDER BY bd.business_date DESC,st.visited_at DESC", "%" + keyword + "%");
+        model.addAttribute("calendarCells", calendarCells);
+        model.addAttribute("calendarMonth", target);
+        model.addAttribute("previousMonth", target.minusMonths(1));
+        model.addAttribute("nextMonth", target.plusMonths(1));
+        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("customer", customer);
+        model.addAttribute("customerRecords", customerRecords);
+        return "service/calendar-new";
+    }
+}

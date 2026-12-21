@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -38,19 +37,6 @@ public class TableRecordController {
         model.addAttribute("frequentWines", allWines.stream().sorted((left, right) -> Long.compare(numberValue(right.get("order_count")), numberValue(left.get("order_count")))).limit(5).toList());
         model.addAttribute("today", LocalDate.now());
         return "service/record-form-new";
-    }
-
-    @GetMapping("/record/last")
-    @ResponseBody
-    public Map<String, Object> lastRecord() {
-        List<Map<String, Object>> tables = jdbc.queryForList("SELECT id,table_label,customer_name,guest_count,visit_purpose,budget,preferred_taste,service_flow,memo FROM service_tables WHERE status='ACTIVE' ORDER BY id DESC LIMIT 1");
-        Map<String, Object> result = new java.util.LinkedHashMap<>();
-        if (tables.isEmpty()) { result.put("found", false); return result; }
-        Map<String, Object> table = tables.get(0);
-        result.put("found", true); result.put("table", table);
-        result.put("proposals", jdbc.queryForList("SELECT wine_id AS wineId,proposed_price AS proposedPrice,result_type AS resultType,actual_talk AS talk,appeal_points AS reaction FROM wine_proposals WHERE service_table_id=? ORDER BY id", table.get("id")));
-        result.put("orders", jdbc.queryForList("SELECT wine_id AS wineId,bottle_price AS actualPrice,quantity,order_timing AS orderTiming FROM orders WHERE service_table_id=? AND proposal_id IS NULL ORDER BY id", table.get("id")));
-        return result;
     }
 
     @PostMapping("/record")
