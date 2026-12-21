@@ -17,3 +17,93 @@ main {
   box-shadow: none;
   padding: 0;
 }
+
+/* ホーム画面の左端と文字揃えを統一 */
+main,
+.hero,
+.hero h1,
+.hero p,
+.stats,
+.stats div,
+.stats strong,
+.stats span,
+.hero .actions {
+  text-align: left;
+}
+
+.hero,
+.stats,
+.hero .actions {
+  margin-left: 0;
+  justify-content: flex-start;
+}
+
+.calendar-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 26px;
+  box-shadow: var(--shadow);
+}
+
+.calendar-heading,
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.calendar-heading {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.calendar-heading h2 {
+  margin: 0;
+  text-align: center;
+}
+
+.calendar-weekdays {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.calendar-day {
+  min-height: 76px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 12px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.calendar-day.has-records {
+  border-color: #d58a37;
+  background: #fff4e5;
+  color: #b66316;
+  font-weight: 700;
+  position: relative;
+}
+
+.calendar-day.has-records::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d97920;
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+
+@media(max-width:650px){
+  .calendar-panel{padding:12px}
+  .calendar-day{min-height:48px;padding:8px;font-size:13px}
+  .calendar-heading .button{padding:9px 10px;font-size:11px}
+}
