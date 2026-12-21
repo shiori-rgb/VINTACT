@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
@@ -30,9 +33,24 @@ public class TableRecordController {
 
     @GetMapping("/record")
     public String form(Model model) {
-        model.addAttribute("wines", wines());
+        List<Map<String, Object>> allWines = wines();
+        model.addAttribute("wines", allWines);
+        model.addAttribute("frequentWines", allWines.stream().sorted((left, right) -> Long.compare(numberValue(right.get("order_count")), numberValue(left.get("order_count")))).limit(5).toList());
         model.addAttribute("today", LocalDate.now());
-        return "service/record-form";
+        return "service/record-form-new";
+    }
+
+    @GetMapping("/record/last")
+    @ResponseBody
+    public Map<String, Object> lastRecord() {
+        List<Map<String, Object>> tables = jdbc.queryForList("SELECT id,table_label,customer_name,guest_count,visit_purpose,budget,preferred_taste,service_flow,memo FROM service_tables WHERE status='ACTIVE' ORDER BY id DESC LIMIT 1");
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        if (tables.isEmpty()) { result.put("found", false); return result; }
+        Map<String, Object> table = tables.get(0);
+        result.put("found", true); result.put("table", table);
+        result.put("proposals", jdbc.queryForList("SELECT wine_id AS wineId,proposed_price AS proposedPrice,result_type AS resultType,actual_talk AS talk,appeal_points AS reaction FROM wine_proposals WHERE service_table_id=? ORDER BY id", table.get("id")));
+        result.put("orders", jdbc.queryForList("SELECT wine_id AS wineId,bottle_price AS actualPrice,quantity,order_timing AS orderTiming FROM orders WHERE service_table_id=? AND proposal_id IS NULL ORDER BY id", table.get("id")));
+        return result;
     }
 
     @PostMapping("/record")
@@ -57,8 +75,20 @@ public class TableRecordController {
                        @RequestParam(required = false) List<String> directWineId,
                        @RequestParam(required = false) List<String> directActualPrice,
                        @RequestParam(required = false) List<String> directQuantity,
-                       @RequestParam(required = false) List<String> directOrderTiming) {
+                       @RequestParam(required = false) List<String> directOrderTiming,
+                       RedirectAttributes redirectAttributes) {
+        String validationError = validate(tableLabel, budgetStatus, budget, guestCount, proposalWineId, proposalPrice,
+                proposalStatus, proposalActualPrice, proposalQuantity, directWineId, directActualPrice, directQuantity);
+        if (validationError != null) {
+            redirectAttributes.addFlashAttribute("error", validationError);
+            return "redirect:/service-records/record";
+        }
+        tableLabel = tableLabel.trim();
         Long businessDayId = findOrCreateBusinessDay(businessDate);
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM service_tables WHERE business_day_id=? AND table_label=? AND status='ACTIVE'", Integer.class, businessDayId, tableLabel.trim()) > 0) {
+            redirectAttributes.addFlashAttribute("error", "同じ営業日の卓番号・名称がすでに登録されています。");
+            return "redirect:/service-records/record";
+        }
         BigDecimal savedBudget = "known".equals(budgetStatus) ? (budget == null ? BigDecimal.ZERO : budget) : null;
         Long tableId = insertTable(businessDayId, tableLabel, savedBudget, customerName, guestCount,
                 visitPurpose, preferredTaste, serviceFlow, memo);
@@ -98,7 +128,7 @@ public class TableRecordController {
 
     @GetMapping("/{tableId}/record-view")
     public String detail(@PathVariable Long tableId, @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to, Model model) {
-        List<Map<String, Object>> tables = jdbc.queryForList("SELECT st.*, bd.business_date FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE st.id=?", tableId);
+        List<Map<String, Object>> tables = jdbc.queryForList("SELECT st.*, bd.business_date FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE st.id=? AND st.status='ACTIVE'", tableId);
         if (tables.isEmpty()) return "redirect:/service-records/record";
         model.addAttribute("table", tables.get(0));
         model.addAttribute("proposals", jdbc.queryForList("SELECT p.*, w.name AS wine_name FROM wine_proposals p JOIN wines w ON w.id=p.wine_id WHERE p.service_table_id=? ORDER BY p.proposed_at,p.id", tableId));
@@ -109,8 +139,16 @@ public class TableRecordController {
         return "service/record-detail";
     }
 
+    @PostMapping("/{tableId}/delete")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public String delete(@PathVariable Long tableId, RedirectAttributes redirectAttributes) {
+        int updated = jdbc.update("UPDATE service_tables SET status='DELETED', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='ACTIVE'", tableId);
+        redirectAttributes.addFlashAttribute("notice", updated == 1 ? "記録を削除しました。データは履歴として保持されています。" : "記録はすでに削除されています。");
+        return "redirect:/sales-analysis";
+    }
+
     private List<Map<String, Object>> wines() {
-        return jdbc.queryForList("SELECT id,name,producer,reference_price FROM wines WHERE is_deleted=FALSE ORDER BY name");
+        return jdbc.queryForList("SELECT id,name,producer,reference_price,COALESCE((SELECT SUM(o.quantity) FROM orders o WHERE o.wine_id=wines.id),0) AS order_count FROM wines WHERE is_deleted=FALSE ORDER BY name");
     }
 
     private Long findOrCreateBusinessDay(LocalDate date) {
@@ -165,4 +203,40 @@ public class TableRecordController {
     private static BigDecimal decimal(String value, BigDecimal fallback) { try { return value == null || value.isBlank() ? fallback : new BigDecimal(value); } catch (NumberFormatException e) { return fallback; } }
     private static int integerValue(String value) { try { return value == null || value.isBlank() ? 1 : Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException e) { return 1; } }
     private static String timing(String value) { return "ADDITIONAL".equals(value) ? "ADDITIONAL" : "FIRST"; }
+    private static long numberValue(Object value) { return value instanceof Number ? ((Number) value).longValue() : 0L; }
+
+    private String validate(String tableLabel, String budgetStatus, BigDecimal budget, Integer guests,
+                            List<String> proposalWineId, List<String> proposalPrice, List<String> proposalStatus,
+                            List<String> proposalActualPrice, List<String> proposalQuantity,
+                            List<String> directWineId, List<String> directActualPrice, List<String> directQuantity) {
+        if (tableLabel == null || tableLabel.isBlank()) return "卓番号・名称を入力してください。";
+        if (guests != null && guests < 1) return "人数は1以上で入力してください。";
+        if (!"unknown".equals(budgetStatus) && !"known".equals(budgetStatus)) return "予算の設定を選択してください。";
+        if ("known".equals(budgetStatus) && (budget == null || budget.compareTo(BigDecimal.ZERO) < 0)) return "予算は0円以上で入力してください。";
+        int proposalCount = maxSize(proposalWineId, proposalPrice, proposalStatus, proposalActualPrice, proposalQuantity);
+        for (int i = 0; i < proposalCount; i++) {
+            if (!touched(value(proposalWineId, i), value(proposalPrice, i), value(proposalActualPrice, i), value(proposalQuantity, i))) continue;
+            if (longValue(value(proposalWineId, i)) == null) return "提案したワインを選択してください。";
+            BigDecimal proposed = decimal(value(proposalPrice, i));
+            if (proposed == null || proposed.compareTo(BigDecimal.ZERO) < 0) return "提案時の価格は0円以上で入力してください。";
+            String status = value(proposalStatus, i);
+            if (!"PURCHASED".equals(status) && !"DECLINED".equals(status)) return "提案結果を選択してください。";
+            if ("PURCHASED".equals(status)) {
+                BigDecimal actual = decimal(value(proposalActualPrice, i));
+                if (actual == null || actual.compareTo(BigDecimal.ZERO) < 0) return "購入したワインの実売価格を入力してください。";
+                if (integerValue(value(proposalQuantity, i)) < 1) return "購入本数は1本以上で入力してください。";
+            }
+        }
+        int directCount = maxSize(directWineId, directActualPrice, directQuantity);
+        for (int i = 0; i < directCount; i++) {
+            if (!touched(value(directWineId, i), value(directActualPrice, i), value(directQuantity, i))) continue;
+            if (longValue(value(directWineId, i)) == null) return "注文するワインを選択してください。";
+            BigDecimal actual = decimal(value(directActualPrice, i));
+            if (actual == null || actual.compareTo(BigDecimal.ZERO) < 0) return "注文の実売価格を入力してください。";
+            if (integerValue(value(directQuantity, i)) < 1) return "注文本数は1本以上で入力してください。";
+        }
+        return null;
+    }
+
+    private static boolean touched(String... values) { for (String value : values) if (value != null && !value.isBlank() && !"1".equals(value)) return true; return false; }
 }

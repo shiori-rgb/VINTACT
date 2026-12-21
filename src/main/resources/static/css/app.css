@@ -296,6 +296,27 @@ nav {
 .record-item span, .record-item p { color: var(--muted); font-size: 13px; margin: 0; }
 .record-item b { color: var(--wine); }
 .record-item p { grid-column: 1 / -1; white-space: pre-wrap; }
+.danger-button { background: transparent; color: var(--wine); border-color: var(--wine); box-shadow: none; }
+.danger-button:hover { background: var(--wine); color: #fffaf1; }
+.record-detail-title .actions { margin-top: 0; align-items: center; }
+.record-detail-title .actions form { margin: 0; }
+.comparison-panel > div { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.comparison-panel span, .comparison-panel small { color: var(--muted); font-size: 13px; }
+.comparison-panel strong { color: var(--wine); font-family: system-ui, sans-serif; font-size: 24px; margin-right: 20px; }
+.simple-table { border-top: 1px solid var(--line); }
+.simple-row { display: grid; grid-template-columns: 1fr 140px 180px; gap: 16px; align-items: center; padding: 13px 4px; border-bottom: 1px solid var(--line); }
+.simple-row strong { color: var(--wine); }
+.simple-head { color: var(--muted); font-size: 12px; }
+.chart-row { position: relative; }
+.sales-bar { grid-column: 1 / -1; display: block; height: 5px; background: linear-gradient(90deg, var(--accent), var(--wine)); border-radius: 4px; }
+.frequent-panel { background: #fff8ed; }
+.wine-search-label { min-width: 250px; }
+.frequent-wines { display: flex; flex-wrap: wrap; gap: 10px; }
+.frequent-wine { background: var(--surface); color: var(--wine); box-shadow: none; padding: 10px 14px; }
+.result-field { display: grid; gap: 8px; font-weight: 700; font-size: 13px; }
+.result-field > div { display: flex; gap: 8px; }
+.result-button { background: transparent; color: var(--wine); box-shadow: none; padding: 10px 12px; font-size: 12px; }
+.result-button.active { background: var(--wine); color: #fffaf1; }
 
 @media(max-width:800px){
   .analysis-metrics { grid-template-columns: repeat(2, 1fr); }

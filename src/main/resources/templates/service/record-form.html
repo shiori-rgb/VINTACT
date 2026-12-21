@@ -7,6 +7,7 @@
   <div class="page-title"><div><p class="eyebrow">SERVICE RECORD</p><h1>卓ごとの接客記録</h1></div></div>
   <form class="record-form" method="post" action="/service-records/record" id="record-form">
     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+    <p class="error" th:if="${error}" th:text="${error}"></p>
     <section class="panel record-section">
       <h2>卓の基本情報</h2>
       <div class="record-grid">
@@ -56,6 +57,21 @@
   document.addEventListener('click', e => { if (e.target.classList.contains('remove-entry')) { e.target.closest('.entry-card').remove(); update(); } });
   document.addEventListener('input', update); document.addEventListener('change', update);
   $('#budget-status').addEventListener('change', e => { $('#budget-field').style.display = e.target.value === 'known' ? 'grid' : 'none'; }); $('#budget-status').dispatchEvent(new Event('change'));
+  $('#record-form').addEventListener('submit', e => {
+    const budget = document.querySelector('[name="budget"]');
+    if ($('#budget-status').value === 'known' && (budget.value === '' || Number(budget.value) < 0)) { e.preventDefault(); alert('予算は0円以上で入力してください。'); return; }
+    for (const row of document.querySelectorAll('.proposal-entry')) {
+      const wine = row.querySelector('[name="proposalWineId"]').value;
+      if (!wine) continue;
+      const price = row.querySelector('[name="proposalPrice"]').value;
+      if (price === '' || Number(price) < 0) { e.preventDefault(); alert('提案時の価格を0円以上で入力してください。'); return; }
+      if (row.querySelector('[name="proposalStatus"]').value === 'PURCHASED' && (row.querySelector('[name="proposalActualPrice"]').value === '' || Number(row.querySelector('[name="proposalQuantity"]').value) < 1)) { e.preventDefault(); alert('購入時の実売価格と本数を入力してください。'); return; }
+    }
+    for (const row of document.querySelectorAll('.order-entry')) {
+      if (!row.querySelector('[name="directWineId"]').value) continue;
+      if (row.querySelector('[name="directActualPrice"]').value === '' || Number(row.querySelector('[name="directQuantity"]').value) < 1) { e.preventDefault(); alert('注文の実売価格と本数を入力してください。'); return; }
+    }
+  });
   add('#proposal-template', '#proposal-list');
 })();
 </script>

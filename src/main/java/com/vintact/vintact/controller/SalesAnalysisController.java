@@ -9,10 +9,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.ResponseEntity;
 
 @Controller
 public class SalesAnalysisController {
@@ -25,7 +28,10 @@ public class SalesAnalysisController {
                         @RequestParam(required = false) LocalDate end, Model model) {
         LocalDate to = end == null ? LocalDate.now() : end;
         LocalDate from = start == null ? to.minusDays(6) : start;
-        if (from.isAfter(to)) { LocalDate tmp = from; from = to; to = tmp; }
+        boolean invalidRange = from.isAfter(to);
+        LocalDate displayStart = from;
+        LocalDate displayEnd = to;
+        if (invalidRange) { model.addAttribute("error", "開始日は終了日以前の日付にしてください。"); from = LocalDate.now(); to = from; }
 
         long tableCount = number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
         BigDecimal sales = money("SELECT COALESCE(SUM(o.bottle_price * o.quantity),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
@@ -42,8 +48,16 @@ public class SalesAnalysisController {
         model.addAttribute("metrics", metrics);
         model.addAttribute("bands", bands(from, to));
         model.addAttribute("rows", rows(from, to));
-        model.addAttribute("start", from); model.addAttribute("end", to);
-        return "analysis/sales";
+        model.addAttribute("daily", daily(from, to));
+        model.addAttribute("monthly", monthly(from, to));
+        model.addAttribute("wineSummary", wineSummary(from, to));
+        model.addAttribute("declineReasons", declineReasons(from, to));
+        LocalDate previousTo = from.minusDays(1);
+        long periodDays = ChronoUnit.DAYS.between(from, to) + 1;
+        LocalDate previousFrom = previousTo.minusDays(periodDays - 1);
+        model.addAttribute("previous", previousStats(previousFrom, previousTo));
+        model.addAttribute("start", invalidRange ? displayStart : from); model.addAttribute("end", invalidRange ? displayEnd : to);
+        return "analysis/sales-new";
     }
 
     private List<Map<String, Object>> bands(LocalDate from, LocalDate to) {
@@ -67,6 +81,56 @@ public class SalesAnalysisController {
     private List<Map<String, Object>> rows(LocalDate from, LocalDate to) {
         return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.bottle_price*o.quantity) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' ORDER BY bd.business_date DESC,st.id DESC", from, to);
     }
+
+    private List<Map<String, Object>> daily(LocalDate from, LocalDate to) {
+        return addBars(jdbc.queryForList("SELECT bd.business_date AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.bottle_price*o.quantity),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY bd.business_date ORDER BY bd.business_date", from, to));
+    }
+
+    private List<Map<String, Object>> monthly(LocalDate from, LocalDate to) {
+        return addBars(jdbc.queryForList("SELECT DATE_FORMAT(bd.business_date,'%Y-%m') AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.bottle_price*o.quantity),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY DATE_FORMAT(bd.business_date,'%Y-%m') ORDER BY label", from, to));
+    }
+
+    private List<Map<String, Object>> addBars(List<Map<String, Object>> rows) {
+        BigDecimal max = rows.stream().map(row -> new BigDecimal(row.get("sales").toString())).max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+        for (Map<String, Object> row : rows) {
+            BigDecimal sales = new BigDecimal(row.get("sales").toString());
+            row.put("barWidth", max.signum() == 0 ? 0 : sales.multiply(BigDecimal.valueOf(100)).divide(max, 1, RoundingMode.HALF_UP));
+        }
+        return rows;
+    }
+
+    private List<Map<String, Object>> wineSummary(LocalDate from, LocalDate to) {
+        return jdbc.queryForList("SELECT w.name AS label,SUM(o.quantity) AS bottles,SUM(o.bottle_price*o.quantity) AS sales FROM orders o JOIN wines w ON w.id=o.wine_id JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' GROUP BY w.id,w.name ORDER BY sales DESC", from, to);
+    }
+
+    private List<Map<String, Object>> declineReasons(LocalDate from, LocalDate to) {
+        return jdbc.queryForList("SELECT COALESCE(NULLIF(TRIM(p.appeal_points),''),'未入力') AS label,COUNT(*) AS count FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND p.result_type<>'PURCHASED' GROUP BY COALESCE(NULLIF(TRIM(p.appeal_points),''),'未入力') ORDER BY count DESC", from, to);
+    }
+
+    private Map<String, Object> previousStats(LocalDate from, LocalDate to) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("sales", money("SELECT COALESCE(SUM(o.bottle_price*o.quantity),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
+        result.put("tables", number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
+        result.put("from", from); result.put("to", to);
+        return result;
+    }
+
+    @GetMapping("/sales-analysis.csv")
+    public ResponseEntity<byte[]> csv(@RequestParam(required = false) LocalDate start, @RequestParam(required = false) LocalDate end) {
+        LocalDate to = end == null ? LocalDate.now() : end;
+        LocalDate from = start == null ? to.minusDays(6) : start;
+        if (from.isAfter(to)) { LocalDate swap = from; from = to; to = swap; }
+        StringBuilder csv = new StringBuilder("営業日,卓番号,予算,売上,差額\n");
+        for (Map<String, Object> row : rows(from, to)) {
+            BigDecimal rowSales = new BigDecimal(row.get("sales").toString());
+            Object rowBudget = row.get("budget");
+            BigDecimal difference = rowBudget == null ? null : rowSales.subtract(new BigDecimal(rowBudget.toString()));
+            csv.append(csvValue(row.get("business_date"))).append(',').append(csvValue(row.get("table_label"))).append(',').append(csvValue(rowBudget)).append(',').append(rowSales.toPlainString()).append(',').append(difference == null ? "" : difference.toPlainString()).append('\n');
+        }
+        return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=VINTACT-sales.csv").body(("\uFEFF" + csv).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String csvValue(Object value) { return value == null ? "" : "\"" + value.toString().replace("\"", "\"\"") + "\""; }
 
     private String rate(long numerator, long denominator) { return denominator == 0 ? "—" : (BigDecimal.valueOf(numerator * 100.0 / denominator).setScale(0, RoundingMode.HALF_UP) + "%（" + numerator + "/" + denominator + "卓）"); }
     private long number(String sql, Object... args) { Long value = jdbc.queryForObject(sql, Long.class, args); return value == null ? 0 : value; }

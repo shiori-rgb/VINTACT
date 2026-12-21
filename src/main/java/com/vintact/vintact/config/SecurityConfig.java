@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -24,19 +25,21 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Configuration
+@EnableMethodSecurity
 @Profile("!demo & !test")
 public class SecurityConfig {
     private static final String FIXED_USERNAME = "\u6C50\u91CC";
+    private static String configuredRole() { String role = System.getenv().getOrDefault("VINTACT_APP_ROLE", "OWNER").toUpperCase(); return java.util.Set.of("OWNER", "MANAGER", "STAFF").contains(role) ? role : "OWNER"; }
     @Bean
     UserDetailsService userDetailsService() {
         return username -> {
             if (FIXED_USERNAME.equals(username)) {
-                return User.withUsername(FIXED_USERNAME).password("{noop}0000").roles("USER").build();
+                return User.withUsername(FIXED_USERNAME).password("{noop}0000").roles(configuredRole()).build();
             }
             if ("汐里".equals(username)) {
                 return User.withUsername("汐里")
                         .password("{noop}0000")
-                        .roles("USER")
+                        .roles(configuredRole())
                         .build();
             }
             throw new org.springframework.security.core.userdetails.UsernameNotFoundException(username);
@@ -44,8 +47,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, LoginAttemptService loginAttemptService) throws Exception {
         return http
+                .addFilterBefore(new LoginAttemptFilter(loginAttemptService), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new NormalizeLoginPasswordFilter(), UsernamePasswordAuthenticationFilter.class)
                 .authenticationProvider(new FixedLoginAuthenticationProvider())
                 .authorizeHttpRequests(a -> a
@@ -70,13 +74,13 @@ public class SecurityConfig {
                 return new UsernamePasswordAuthenticationToken(
                         username,
                         null,
-                        java.util.List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                        java.util.List.of(new SimpleGrantedAuthority("ROLE_" + configuredRole())));
             }
             if ("汐里".equals(username) && "0000".equals(password)) {
                 return new UsernamePasswordAuthenticationToken(
                         username,
                         null,
-                        java.util.List.of(new SimpleGrantedAuthority("ROLE_USER")));
+                        java.util.List.of(new SimpleGrantedAuthority("ROLE_" + configuredRole())));
             }
             throw new BadCredentialsException("ユーザー名またはパスワードが正しくありません。");
         }
