@@ -157,6 +157,74 @@ main,
   color: var(--accent-deep);
 }
 
+.talk-section {
+  margin: 28px 0;
+  padding: 24px;
+  background: #fff8ed;
+  border: 1px solid #e3c79d;
+}
+
+.talk-primary {
+  margin: 12px 0;
+  color: var(--wine);
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.6;
+}
+
+.talk-empty {
+  margin: 12px 0;
+  color: var(--muted);
+}
+
+.talk-more {
+  margin: 16px 0;
+  color: var(--wine);
+}
+
+.talk-more summary,
+.talk-editor summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.talk-more li {
+  margin: 10px 0;
+  line-height: 1.7;
+}
+
+.talk-editor {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e3c79d;
+}
+
+.talk-editor form {
+  margin-top: 16px;
+}
+
+.talk-edit-list {
+  display: grid;
+  gap: 12px;
+}
+
+.talk-edit-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 10px;
+}
+
+.talk-edit-row textarea {
+  min-height: 76px;
+}
+
+.talk-editor-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
 .my-wines-page > h1 {
   margin-bottom: 10px;
 }
@@ -182,4 +250,67 @@ main .panel {
 }
 nav {
   align-items: center;
+}
+
+.record-form { max-width: 100%; }
+.record-section h2, .panel h2 { margin-top: 0; color: var(--wine); font-weight: 500; }
+.record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.record-grid.single { margin-top: 18px; }
+.record-grid.single label { grid-column: span 1; }
+.section-line { display: flex; align-items: start; justify-content: space-between; gap: 18px; }
+.section-line .muted { padding: 4px 0; }
+.entry-list { display: grid; gap: 14px; }
+.entry-card { border: 1px solid var(--line); background: #fffefa; padding: 18px; }
+.entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.entry-card > label { margin-top: 14px; }
+.remove-entry { margin-top: 12px; padding: 8px 12px; font-size: 12px; }
+.total-panel { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.total-panel strong { color: var(--wine); font-family: system-ui, sans-serif; font-size: 24px; margin-right: 28px; }
+.save-record { width: 100%; font-size: 16px; padding: 17px; }
+.date-filter { display: flex; align-items: end; gap: 12px; margin: 30px 0; }
+.date-filter label { min-width: 180px; }
+.analysis-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.analysis-metrics article { background: var(--surface); border: 1px solid var(--line); padding: 22px; box-shadow: var(--shadow); }
+.analysis-metrics span, .analysis-metrics small { display: block; color: var(--muted); font-size: 12px; }
+.analysis-metrics strong { display: block; margin-top: 10px; color: var(--wine); font-family: system-ui, sans-serif; font-size: 22px; }
+.band-table { border-top: 1px solid var(--line); }
+.band-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 14px 4px; border-bottom: 1px solid var(--line); }
+.band-row strong { color: var(--wine); }
+.band-head { color: var(--muted); font-size: 12px; }
+.analysis-list { display: grid; gap: 10px; }
+.analysis-row { display: grid; grid-template-columns: 120px 1fr 1fr 1fr 1fr; gap: 12px; align-items: center; padding: 17px; border: 1px solid var(--line); background: #fffefa; text-decoration: none; color: inherit; }
+.analysis-row:hover { border-color: var(--accent); }
+.analysis-row span { color: var(--muted); font-size: 13px; }
+.record-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.record-summary div { border-right: 1px solid var(--line); padding-right: 14px; }
+.record-summary div:last-child { border-right: 0; }
+.record-summary span, .record-summary strong { display: block; }
+.record-summary span { color: var(--muted); font-size: 12px; }
+.record-summary strong { color: var(--wine); font-family: system-ui, sans-serif; font-size: 22px; margin-top: 8px; }
+.record-dl { display: grid; grid-template-columns: 130px 1fr; margin: 0; }
+.record-dl dt, .record-dl dd { padding: 13px 0; border-bottom: 1px solid var(--line); margin: 0; }
+.record-dl dd { color: var(--muted); white-space: pre-wrap; }
+.record-items { display: grid; gap: 10px; }
+.record-item { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; border-bottom: 1px solid var(--line); padding: 14px 0; }
+.record-item div { display: flex; flex-direction: column; gap: 5px; }
+.record-item span, .record-item p { color: var(--muted); font-size: 13px; margin: 0; }
+.record-item b { color: var(--wine); }
+.record-item p { grid-column: 1 / -1; white-space: pre-wrap; }
+
+@media(max-width:800px){
+  .analysis-metrics { grid-template-columns: repeat(2, 1fr); }
+  .analysis-row { grid-template-columns: 1fr 1fr; }
+  .analysis-row span:last-child { grid-column: 1 / -1; }
+}
+@media(max-width:650px){
+  .record-grid, .entry-grid, .record-summary { grid-template-columns: 1fr; }
+  .section-line { display: block; }
+  .section-line button { margin-top: 8px; }
+  .date-filter { align-items: stretch; flex-direction: column; }
+  .date-filter label { min-width: 0; }
+  .analysis-metrics { grid-template-columns: 1fr; }
+  .analysis-row { grid-template-columns: 1fr; }
+  .analysis-row span:last-child { grid-column: auto; }
+  .record-summary div { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 12px; }
+  .record-summary div:last-child { border-bottom: 0; }
 }

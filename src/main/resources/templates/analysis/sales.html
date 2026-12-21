@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('売上の振り返り')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+  <div class="page-title"><div><p class="eyebrow">SALES REVIEW</p><h1>売上の振り返り</h1></div></div>
+  <form class="date-filter" method="get" action="/sales-analysis"><label>開始日<input type="date" name="start" th:value="${start}"></label><span>〜</span><label>終了日<input type="date" name="end" th:value="${end}"></label><button type="submit">集計する</button></form>
+  <section class="analysis-metrics"><article><span>ワイン売上</span><strong th:text="${'¥' + #numbers.formatInteger(metrics.sales, 0, 'COMMA')}"></strong></article><article><span>卓あたり売上</span><strong th:text="${'¥' + #numbers.formatInteger(metrics.average, 0, 'COMMA')}"></strong><small th:text="${metrics.tableCount + '卓で集計'}"></small></article><article><span>提案からの成約率</span><strong th:text="${metrics.conversion}"></strong></article><article><span>追加注文率</span><strong th:text="${metrics.additional}"></strong></article></section>
+  <section class="panel"><h2>価格帯別の成約率</h2><div class="band-table"><div class="band-row band-head"><span>価格帯</span><span>成約率</span></div><div class="band-row" th:each="band:${bands}"><span th:text="${band.label}"></span><strong th:text="${band.rate}"></strong></div></div></section>
+  <section class="panel"><h2>期間内の接客記録</h2><p class="muted">行を選ぶと、提案・注文・接客内容を確認できます。</p><div class="analysis-list"><a class="analysis-row" th:each="row:${rows}" th:href="@{/service-records/{id}/record-view(id=${row.id},from=${start},to=${end})}"><span th:text="${row.business_date}"></span><strong th:text="${row.table_label}"></strong><span th:text="${row.budget != null ? '予算 ¥' + #numbers.formatInteger(row.budget, 0, 'COMMA') : '予算 不明'}"></span><span th:text="${'売上 ¥' + #numbers.formatInteger(row.sales, 0, 'COMMA')}"></span><span th:text="${row.budget != null ? '差額 ' + (row.sales.subtract(row.budget) >= 0 ? '+' : '') + #numbers.formatInteger(row.sales.subtract(row.budget), 0, 'COMMA') : '差額 —'}"></span></a><p class="empty" th:if="${rows.isEmpty()}">期間内の接客記録はありません。</p></div></section>
+</main>
+</body>
+</html>
