@@ -329,6 +329,8 @@ nav {
 .recommendation-form input { width: 100%; }
 .recommendation-form button { width: 180px; }
 .recommendation-note, .recommendation-empty { padding-left: 0; }
+nav a:first-child { font-size: 0; }
+nav a:first-child::after { content: "ワイン登録"; font-size: 13px; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }
 .frequent-wines { display: flex; flex-wrap: wrap; gap: 10px; }
