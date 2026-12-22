@@ -56,6 +56,7 @@ public class VinoFyiClient {
             case "white" -> "WHITE";
             case "rose", "rosé" -> "ROSE";
             case "sparkling" -> "SPARKLING";
+            case "orange", "orange wine" -> "ORANGE";
             default -> type.toUpperCase();
         };
     }
