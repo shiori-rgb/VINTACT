@@ -9,6 +9,7 @@ public class Customer {
     private String managementCode;
     private String knowledgeLevel;
     private String interestLevel;
+    private Integer registeredGuestCount;
     private Long usualPriceMin;
     private Long usualPriceMax;
     private String explicitPreferences;
@@ -25,6 +26,8 @@ public class Customer {
     public void setKnowledgeLevel(String knowledgeLevel) { this.knowledgeLevel = knowledgeLevel; }
     public String getInterestLevel() { return interestLevel; }
     public void setInterestLevel(String interestLevel) { this.interestLevel = interestLevel; }
+    public Integer getRegisteredGuestCount() { return registeredGuestCount; }
+    public void setRegisteredGuestCount(Integer registeredGuestCount) { this.registeredGuestCount = registeredGuestCount; }
     public Long getUsualPriceMin() { return usualPriceMin; }
     public void setUsualPriceMin(Long usualPriceMin) { this.usualPriceMin = usualPriceMin; }
     public Long getUsualPriceMax() { return usualPriceMax; }

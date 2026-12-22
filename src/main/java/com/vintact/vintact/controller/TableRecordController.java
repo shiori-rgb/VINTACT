@@ -78,6 +78,10 @@ public class TableRecordController {
             return "redirect:/service-records/record";
         }
         BigDecimal savedBudget = "known".equals(budgetStatus) ? (budget == null ? BigDecimal.ZERO : budget) : null;
+        if (guestCount == null && customerName != null && !customerName.isBlank()) {
+            List<Integer> registeredCounts = jdbc.query("SELECT registered_guest_count FROM customers WHERE management_name=? AND is_deleted=FALSE AND registered_guest_count IS NOT NULL LIMIT 1", (rs, n) -> rs.getInt(1), customerName.trim());
+            if (!registeredCounts.isEmpty()) guestCount = registeredCounts.get(0);
+        }
         Long tableId = insertTable(businessDayId, tableLabel, savedBudget, customerName, guestCount,
                 visitPurpose, preferredTaste, serviceFlow, memo);
 
@@ -111,7 +115,7 @@ public class TableRecordController {
                         timing(value(directOrderTiming, i)));
             }
         }
-        return "redirect:/service-records/" + tableId + "/record-view";
+        return "redirect:/service-records/calendar-new";
     }
 
     @GetMapping("/{tableId}/record-view")

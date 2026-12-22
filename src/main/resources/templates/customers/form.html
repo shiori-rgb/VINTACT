@@ -25,6 +25,7 @@
         <option value="">&#x672a;&#x8a2d;&#x5b9a;</option><option value="LOW">&#x4f4e;&#x3044;</option><option value="MEDIUM">&#x666e;&#x901a;</option><option value="HIGH">&#x9ad8;&#x3044;</option>
       </select>
     </label>
+    <label th:if="${customer.id == null}">&#x521d;&#x56de;&#x6765;&#x5e97;&#x4eba;&#x6570;<input type="number" min="1" th:field="*{registeredGuestCount}" placeholder="例：2"></label>
     <div class="form-row"><label>&#x666e;&#x6bb5;&#x306e;&#x4e88;&#x7b97;&#xff08;&#x4e0b;&#x9650;&#xff09;<input type="number" min="0" th:field="*{usualPriceMin}"></label><label>&#x666e;&#x6bb5;&#x306e;&#x4e88;&#x7b97;&#xff08;&#x4e0a;&#x9650;&#xff09;<input type="number" min="0" th:field="*{usualPriceMax}"></label></div>
     <label>&#x597d;&#x304d;&#x306a;&#x5473;&#x30fb;&#x7a2e;&#x985e;<textarea th:field="*{explicitPreferences}" placeholder="&#x4f8b;&#xff1a;&#x8d64;&#x3001;&#x6e0b;&#x307f;&#x5c11;&#x306a;&#x3081;&#x3001;&#x3059;&#x3063;&#x304d;&#x308a;"></textarea></label>
     <label>&#x30e1;&#x30e2;<textarea th:field="*{memo}"></textarea></label>

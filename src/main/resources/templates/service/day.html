@@ -1,13 +1,11 @@
 <!doctype html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('&#x55b6;&#x696d;&#x65e5;&#x306e;&#x5353;&#x4e00;&#x89a7;')}"></head>
-<body>
-<header th:replace="~{fragments/layout :: header}"></header>
+<head th:replace="~{fragments/layout :: head('&#x5353;&#x306e;&#x4e00;&#x89a7;')}"></head>
+<body><header th:replace="~{fragments/layout :: header}"></header>
 <main>
-  <div class="page-title"><div><p class="eyebrow">BUSINESS DAY</p><h1 th:text="${day.businessDate}"></h1><p class="lead">&#x3053;&#x306e;&#x55b6;&#x696d;&#x65e5;&#x306e;&#x5353;&#x3092;&#x7ba1;&#x7406;&#x3057;&#x307e;&#x3059;&#x3002;</p></div><a class="button" th:href="@{/service-records/record}">&#x65b0;&#x3057;&#x3044;&#x5353;&#x3092;&#x767b;&#x9332;</a></div>
-  <p class="notice">&#x55b6;&#x696d;&#x65e5;&#x306f;&#x671d;7&#x6642;&#x306b;&#x81ea;&#x52d5;&#x3067;&#x5207;&#x308a;&#x66ff;&#x308f;&#x308a;&#x307e;&#x3059;&#x3002;</p>
-  <section class="table-board-grid"><a class="table-board" th:each="table:${tables}" th:href="@{/service-records/{id}/record-view(id=${table.id})}"><span class="table-board-label">&#x5353;</span><strong th:text="${table.tableLabel}"></strong><p class="table-board-customer" th:text="${table.customerName ?: '&#x304a;&#x5ba2;&#x69d8;&#x540d;&#x672a;&#x767b;&#x9332;'}"></p><p class="table-board-meta" th:text="${table.guestCount != null ? table.guestCount + '&#x540d;' : '&#x4eba;&#x6570;&#x672a;&#x767b;&#x9332;'}"></p><p class="table-board-meta" th:text="${table.orderedWineText ?: '&#x6ce8;&#x6587;&#x672a;&#x767b;&#x9332;'}"></p></a></section>
-  <div class="empty" th:if="${tables.isEmpty()}">&#x73fe;&#x5728;&#x958b;&#x3044;&#x3066;&#x3044;&#x308b;&#x5353;&#x306f;&#x3042;&#x308a;&#x307e;&#x305b;&#x3093;&#x3002;</div>
-</main>
-</body>
-</html>
+  <div class="calendar-screen-nav"><button type="button" class="history-button" onclick="history.back()">&#x276e;</button><span th:text="${day.businessDate}"></span><button type="button" class="history-button" onclick="history.forward()">&#x276f;</button></div>
+  <div class="page-title"><div><p class="eyebrow">BUSINESS DAY</p><h1 th:text="${day.businessDate}"></h1></div><a class="button" th:href="@{/service-records/record}">&#x65b0;&#x3057;&#x3044;&#x5353;&#x3092;&#x767b;&#x9332;</a></div>
+  <section class="table-board-grid"><a class="table-board" th:each="table:${tables}" th:href="@{/service-records/{id}/record-view(id=${table.id})}"><span class="table-board-label">&#x5353;</span><strong th:text="${table.tableLabel}"></strong><p class="table-board-customer" th:text="${table.customerName ?: '&#x304a;&#x5ba2;&#x69d8;&#x540d;&#x672a;&#x767b;&#x9332;'}"></p><p class="table-board-meta" th:text="${table.guestCount != null ? table.guestCount + '&#x540d;' : '&#x4eba;&#x6570;&#x672a;&#x767b;&#x9332;'}"></p></a></section>
+  <div class="empty" th:if="${tables.isEmpty()}">&#x3053;&#x306e;&#x55b6;&#x696d;&#x65e5;&#x306e;&#x5353;&#x306f;&#x3042;&#x308a;&#x307e;&#x305b;&#x3093;&#x3002;</div>
+  <a class="calendar-return" href="/service-records/calendar-new">&#x30ab;&#x30ec;&#x30f3;&#x30c0;&#x30fc;&#x3078;&#x623b;&#x308b;</a>
+</main></body></html>
