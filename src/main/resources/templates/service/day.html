@@ -3,8 +3,8 @@
 <head th:replace="~{fragments/layout :: head('&#x5353;&#x306e;&#x4e00;&#x89a7;')}"></head>
 <body><header th:replace="~{fragments/layout :: header}"></header>
 <main>
-  <div class="calendar-screen-nav"><button type="button" class="history-button" onclick="history.back()">&#x276e;</button><span th:text="${day.businessDate}"></span><button type="button" class="history-button" onclick="history.forward()">&#x276f;</button></div>
-  <div class="page-title"><div><p class="eyebrow">BUSINESS DAY</p><h1 th:text="${day.businessDate}"></h1></div><a class="button" th:href="@{/service-records/record}">&#x65b0;&#x3057;&#x3044;&#x5353;&#x3092;&#x767b;&#x9332;</a></div>
+  <div class="calendar-screen-nav day-history-nav"><button type="button" class="history-button" onclick="history.back()">&#x276e;</button><span></span><span class="history-button-placeholder"></span></div>
+  <div class="page-title"><div><p class="eyebrow">BUSINESS DAY</p><h1 th:text="${day.businessDate}"></h1></div><button type="button" class="history-button day-forward-button" onclick="history.forward()">&#x276f;</button></div>
   <section class="table-board-grid"><a class="table-board" th:each="table:${tables}" th:href="@{/service-records/{id}/record-view(id=${table.id})}"><span class="table-board-label">&#x5353;</span><strong th:text="${table.tableLabel}"></strong><p class="table-board-customer" th:text="${table.customerName ?: '&#x304a;&#x5ba2;&#x69d8;&#x540d;&#x672a;&#x767b;&#x9332;'}"></p><p class="table-board-meta" th:text="${table.guestCount != null ? table.guestCount + '&#x540d;' : '&#x4eba;&#x6570;&#x672a;&#x767b;&#x9332;'}"></p></a></section>
   <div class="empty" th:if="${tables.isEmpty()}">&#x3053;&#x306e;&#x55b6;&#x696d;&#x65e5;&#x306e;&#x5353;&#x306f;&#x3042;&#x308a;&#x307e;&#x305b;&#x3093;&#x3002;</div>
   <a class="calendar-return" href="/service-records/calendar-new">&#x30ab;&#x30ec;&#x30f3;&#x30c0;&#x30fc;&#x3078;&#x623b;&#x308b;</a>

@@ -327,6 +327,7 @@ nav {
 .calendar-day.today { border: 2px solid #6fa69b; background: #edf8f5; color: #39766d; box-shadow: 0 0 0 2px rgba(111,166,155,.18); }
 .calendar-day.has-records.today { border-color: #5b978c; background: #e7f4f0; color: #326e65; }
 .calendar-day.has-records::after { display: none; }
+.calendar-day.has-records, .calendar-day.has-records.today { border: 1px solid var(--line); background: #fffefa; color: var(--ink); box-shadow: none; }
 .calendar-day.wine-recorded::after { content: ""; display: block; width: 9px; height: 9px; border-radius: 50%; background: #d97920; position: absolute; right: 10px; bottom: 10px; }
 .calendar-screen-nav { display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; margin-bottom: 22px; }
 .calendar-screen-nav > span { text-align: center; color: var(--muted); font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: .08em; }
