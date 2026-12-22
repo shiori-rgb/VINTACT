@@ -329,6 +329,11 @@ nav {
 .recommendation-form input { width: 100%; }
 .recommendation-form button { width: 180px; }
 .recommendation-note, .recommendation-empty { padding-left: 0; }
+.recommendation-card { border-width: 1px; box-shadow: 0 8px 20px rgba(57,43,27,.06); }
+.recommendation-card.wine-type-red { border-color: #d9a0ad; box-shadow: 0 8px 20px rgba(201,126,143,.12); }
+.recommendation-card.wine-type-white { border-color: #d9bd73; box-shadow: 0 8px 20px rgba(217,189,115,.10); }
+.recommendation-card.wine-type-orange { border-color: #c98b3c; box-shadow: 0 8px 20px rgba(201,139,60,.12); }
+.wine-type-label { display: inline-block; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .empty-state { margin-top: 1em; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }

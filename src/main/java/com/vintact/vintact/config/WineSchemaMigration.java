@@ -11,5 +11,10 @@ public class WineSchemaMigration {
         } catch (Exception ignored) {
             // Existing installations already have the column.
         }
+        try {
+            jdbcTemplate.execute("ALTER TABLE wines ADD COLUMN sweetness_category VARCHAR(20)");
+        } catch (Exception ignored) {
+            // Existing installations already have the column.
+        }
     }
 }
