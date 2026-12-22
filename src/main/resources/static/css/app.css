@@ -335,6 +335,7 @@ nav {
 .history-button { width: 38px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--wine); box-shadow: none; font-size: 21px; line-height: 1; }
 .history-button:hover { background: var(--wine); color: #fffaf1; }
 .history-button-placeholder { display: block; width: 38px; height: 38px; }
+.day-history-nav > .history-button:last-child { display: none; }
 .calendar-return { display: inline-block; margin-top: 34px; color: var(--wine); text-decoration: none; border-bottom: 1px solid var(--accent); padding-bottom: 4px; }
 @media(max-width:650px){.customer-search-form{flex-direction:column}.customer-history-row{grid-template-columns:1fr}.customer-history-row span{font-size:13px}}
 
@@ -392,6 +393,7 @@ nav {
 .record-form > .frequent-panel { order: 20; }
 .record-form > .save-record { order: 30; }
 #add-proposal { display: none; }
+label:has(input[name="proposalActualPrice"]) { display: none; }
 
 @media(max-width:800px){
   .analysis-metrics { grid-template-columns: repeat(2, 1fr); }
