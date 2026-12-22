@@ -28,5 +28,16 @@
   $('#record-form').addEventListener('submit',e=>{if(!confirm('購入本数 '+$('#bottle-total').textContent+'、売上 '+$('#sales-total').textContent+' で保存しますか？'))e.preventDefault();});add('#proposal-template','#proposal-list');
 })();
 </script>
+<script>
+document.addEventListener('click', (event) => {
+  if (!event.target.classList.contains('frequent-wine')) return;
+  const rows = document.querySelectorAll('#proposal-list .proposal-entry');
+  if (rows.length <= 1) return;
+  const lastSelect = rows[rows.length - 1].querySelector('[name="proposalWineId"]');
+  const firstSelect = rows[0].querySelector('[name="proposalWineId"]');
+  if (lastSelect && firstSelect) firstSelect.value = lastSelect.value;
+  rows[rows.length - 1].remove();
+});
+</script>
 </body>
 </html>

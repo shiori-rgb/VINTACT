@@ -262,6 +262,8 @@ nav {
 .entry-list { display: grid; gap: 14px; }
 .entry-card { border: 1px solid var(--line); background: #fffefa; padding: 18px; }
 .entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.entry-grid > label { min-width: 0; }
+.entry-grid select[name="proposalWineId"], .entry-grid select[name="directWineId"] { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-card > label { margin-top: 14px; }
 .remove-entry { margin-top: 12px; padding: 8px 12px; font-size: 12px; }
 .total-panel { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
@@ -383,6 +385,11 @@ nav {
 .result-field > div { display: flex; gap: 8px; }
 .result-button { background: transparent; color: var(--wine); box-shadow: none; padding: 10px 12px; font-size: 12px; }
 .result-button.active { background: var(--wine); color: #fffaf1; }
+.record-form { display: flex; flex-direction: column; }
+.record-form > .total-panel { order: 10; }
+.record-form > .frequent-panel { order: 20; }
+.record-form > .save-record { order: 30; }
+#add-proposal { display: none; }
 
 @media(max-width:800px){
   .analysis-metrics { grid-template-columns: repeat(2, 1fr); }
