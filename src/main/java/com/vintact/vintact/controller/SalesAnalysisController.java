@@ -62,9 +62,9 @@ public class SalesAnalysisController {
 
     private List<Map<String, Object>> bands(LocalDate from, LocalDate to) {
         List<Map<String, Object>> result = new ArrayList<>();
-        result.add(band("1万7千円未満", null, new BigDecimal("17000"), from, to));
-        result.add(band("1万7千円以上〜2万3千円未満", new BigDecimal("17000"), new BigDecimal("23000"), from, to));
-        result.add(band("2万3千円以上〜3万円未満", new BigDecimal("23000"), new BigDecimal("30000"), from, to));
+        result.add(band("1万5千円未満", null, new BigDecimal("15000"), from, to));
+        result.add(band("1万5千円以上〜2万円未満", new BigDecimal("15000"), new BigDecimal("20000"), from, to));
+        result.add(band("2万円以上〜3万円未満", new BigDecimal("20000"), new BigDecimal("30000"), from, to));
         result.add(band("3万円以上", new BigDecimal("30000"), null, from, to));
         return result;
     }

@@ -219,7 +219,7 @@ public class TableRecordController {
             String status = value(proposalStatus, i);
             if (!"PURCHASED".equals(status) && !"DECLINED".equals(status)) return "提案結果を選択してください。";
             if ("PURCHASED".equals(status)) {
-                BigDecimal actual = decimal(value(proposalActualPrice, i));
+                BigDecimal actual = decimal(value(proposalActualPrice, i), proposed);
                 if (actual == null || actual.compareTo(BigDecimal.ZERO) < 0) return "購入したワインの実売価格を入力してください。";
                 if (integerValue(value(proposalQuantity, i)) < 1) return "購入本数は1本以上で入力してください。";
             }
