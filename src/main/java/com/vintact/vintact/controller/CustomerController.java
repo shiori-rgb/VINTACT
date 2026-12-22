@@ -28,9 +28,22 @@ public class CustomerController {
         return "customers/form";
     }
 
-    @PostMapping
+    @GetMapping("/{id}/view")
+    public String view(@PathVariable Long id, Model model) {
+        Customer customer = service.find(id);
+        if (customer == null) return "redirect:/customers?notFound";
+        model.addAttribute("customer", customer);
+        return "customers/detail";
+    }
+
+    @PostMapping({"", "/new"})
     public String save(@Valid @ModelAttribute("customer") Customer customer, BindingResult result) {
         if (result.hasErrors()) return "customers/form";
-        return "redirect:/customers/" + service.save(customer);
+        boolean created = customer.getId() == null;
+        Long id = service.save(customer);
+        if (created) {
+            return "redirect:/customers/new?registered=1";
+        }
+        return "redirect:/customers/" + id + "/view?updated=1";
     }
 }

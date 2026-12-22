@@ -335,6 +335,7 @@ nav {
 .recommendation-card.wine-type-orange { border-color: #c98b3c; box-shadow: 0 8px 20px rgba(201,139,60,.12); }
 .wine-type-label { display: inline-block; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .empty-state { margin-top: 1em; }
+.success-message { color: #326e65; background: #e7f4f0; border: 1px solid #9bcfc4; padding: 14px 18px; margin: 20px 0; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }
 .frequent-wines { display: flex; flex-wrap: wrap; gap: 10px; }
