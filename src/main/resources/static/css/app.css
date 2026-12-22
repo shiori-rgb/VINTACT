@@ -329,10 +329,7 @@ nav {
 .recommendation-form input { width: 100%; }
 .recommendation-form button { width: 180px; }
 .recommendation-note, .recommendation-empty { padding-left: 0; }
-nav a:first-child { font-size: 0; }
-nav a:first-child::after { content: "ワイン登録"; font-size: 13px; }
-/* 接客入力は「記録」に統一し、旧「接客登録」導線は表示しない */
-nav a:nth-child(5) { display: none; }
+.empty-state { margin-top: 1em; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }
 .frequent-wines { display: flex; flex-wrap: wrap; gap: 10px; }
