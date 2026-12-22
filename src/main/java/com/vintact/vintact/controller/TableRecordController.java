@@ -18,6 +18,7 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +36,7 @@ public class TableRecordController {
         List<Map<String, Object>> allWines = wines();
         model.addAttribute("wines", allWines);
         model.addAttribute("frequentWines", allWines.stream().sorted((left, right) -> Long.compare(numberValue(right.get("order_count")), numberValue(left.get("order_count")))).limit(5).toList());
-        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("today", currentBusinessDate());
         return "service/record-form-new";
     }
 
@@ -70,6 +71,7 @@ public class TableRecordController {
             return "redirect:/service-records/record";
         }
         tableLabel = tableLabel.trim();
+        businessDate = currentBusinessDate();
         Long businessDayId = findOrCreateBusinessDay(businessDate);
         if (jdbc.queryForObject("SELECT COUNT(*) FROM service_tables WHERE business_day_id=? AND table_label=? AND status='ACTIVE'", Integer.class, businessDayId, tableLabel.trim()) > 0) {
             redirectAttributes.addFlashAttribute("error", "同じ営業日の卓番号・名称がすでに登録されています。");
@@ -147,6 +149,11 @@ public class TableRecordController {
             return ps;
         }, keys);
         return keys.getKey().longValue();
+    }
+
+    private LocalDate currentBusinessDate() {
+        LocalDate today = LocalDate.now();
+        return LocalTime.now().isBefore(LocalTime.of(7, 0)) ? today.minusDays(1) : today;
     }
 
     private Long insertTable(Long dayId, String label, BigDecimal budget, String customerName, Integer guests,
