@@ -44,6 +44,7 @@ public class TableRecordController {
     }
 
     @PostMapping("/record")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','STAFF')")
     @Transactional(rollbackFor = Exception.class)
     public String save(@RequestParam LocalDate businessDate,
                        @RequestParam String tableLabel,

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @Controller
 @RequestMapping("/customers")
@@ -39,6 +40,7 @@ public class CustomerController {
     }
 
     @PostMapping({"", "/new"})
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public String save(@Valid @ModelAttribute("customer") Customer customer, BindingResult result) {
         if (result.hasErrors()) return "customers/form";
         boolean created = customer.getId() == null;

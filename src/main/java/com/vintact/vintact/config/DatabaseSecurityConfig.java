@@ -10,6 +10,7 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -62,6 +63,12 @@ public class DatabaseSecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/css/**", "/login", "/health")
                         .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/service-records/*/close", "/service-records/*/reopen", "/service-records/*/delete", "/service-records/days")
+                        .hasAnyRole("OWNER", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/customers/**", "/wines/**")
+                        .hasAnyRole("OWNER", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/service-records", "/service-records/record", "/service-records/*/orders", "/service-records/*/proposals")
+                        .hasAnyRole("OWNER", "MANAGER", "STAFF")
                         .anyRequest()
                         .authenticated())
                 .formLogin(f -> f

@@ -8,5 +8,5 @@
   <p class="notice" th:if="${param.notFound}">対象のワインが見つかりません。</p>
   <div class="cards" th:if="${!wines.isEmpty()}"><a class="card" th:each="wine:${wines}" th:href="@{/wines/{id}(id=${wine.id})}"><span class="tag" th:text="${wine.wineType}">WINE</span><h2 th:text="${wine.name}">Wine</h2><p th:text="${wine.producer + ' / ' + wine.country}"></p><small th:text="${wine.region}"></small></a></div>
   <div class="empty" th:if="${wines.isEmpty()}">条件に合うワインはありません。</div>
-  <nav class="pagination" th:if="${hasPrevious or hasNext}"><a th:if="${hasPrevious}" th:href="@{/wines(page=${page - 1},q=${q})}">前へ</a><span th:text="${page + 1}"></span><a th:if="${hasNext}" th:href="@{/wines(page=${page + 1},q=${q})}">次へ</a></nav>
+  <nav class="pagination" th:if="${hasPrevious == true or hasNext == true}"><a th:if="${hasPrevious == true}" th:href="@{/wines(page=${page - 1},q=${q})}">前へ</a><span th:text="${page == null ? 1 : page + 1}"></span><a th:if="${hasNext == true}" th:href="@{/wines(page=${page + 1},q=${q})}">次へ</a></nav>
 </main></body></html>

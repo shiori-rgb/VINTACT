@@ -26,8 +26,7 @@ public class SalesAnalysisController {
 
     @GetMapping("/sales-analysis")
     public String index(@RequestParam(required = false) LocalDate start,
-                        @RequestParam(required = false) LocalDate end,
-                        @RequestParam(defaultValue = "0") int page, Model model) {
+                        @RequestParam(required = false) LocalDate end, Model model) {
         LocalDate to = end == null ? LocalDate.now() : end;
         LocalDate from = start == null ? to.minusDays(6) : start;
         boolean invalidRange = from.isAfter(to);
@@ -35,12 +34,12 @@ public class SalesAnalysisController {
         LocalDate displayEnd = to;
         if (invalidRange) { model.addAttribute("error", "開始日は終了日以前の日付にしてください。"); from = LocalDate.now(); to = from; }
 
-        long tableCount = number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
-        BigDecimal sales = money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
-        long proposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
-        long purchasedProposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND (p.result_type='PURCHASED' OR EXISTS (SELECT 1 FROM orders o WHERE o.proposal_id=p.id))", from, to);
-        long orderTables = number("SELECT COUNT(DISTINCT o.service_table_id) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
-        long additionalTables = number("SELECT COUNT(DISTINCT o.service_table_id) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND o.order_timing='ADDITIONAL'", from, to);
+        long tableCount = number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
+        BigDecimal sales = money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
+        long proposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
+        long purchasedProposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND (p.result_type='PURCHASED' OR EXISTS (SELECT 1 FROM orders o WHERE o.proposal_id=p.id))", from, to);
+        long orderTables = number("SELECT COUNT(DISTINCT o.service_table_id) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
+        long additionalTables = number("SELECT COUNT(DISTINCT o.service_table_id) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND o.order_timing='ADDITIONAL'", from, to);
 
         Map<String, Object> metrics = new LinkedHashMap<>();
         metrics.put("sales", sales); metrics.put("tableCount", tableCount);
@@ -49,11 +48,7 @@ public class SalesAnalysisController {
         metrics.put("additional", rate(additionalTables, orderTables));
         model.addAttribute("metrics", metrics);
         model.addAttribute("bands", bands(from, to));
-        int safePage = Math.max(0, page);
-        model.addAttribute("rows", rows(from, to, safePage));
-        model.addAttribute("analysisPage", safePage);
-        model.addAttribute("hasPreviousRows", safePage > 0);
-        model.addAttribute("hasNextRows", rowsCount(from, to) > (safePage + 1) * 50);
+        model.addAttribute("rows", rows(from, to));
         model.addAttribute("daily", daily(from, to));
         model.addAttribute("monthly", monthly(from, to));
         model.addAttribute("wineSummary", wineSummary(from, to));
@@ -79,27 +74,18 @@ public class SalesAnalysisController {
         String condition = min == null ? "p.proposed_price < ?" : max == null ? "p.proposed_price >= ?" : "p.proposed_price >= ? AND p.proposed_price < ?";
         String purchased = " AND (p.result_type='PURCHASED' OR EXISTS (SELECT 1 FROM orders o2 WHERE o2.proposal_id=p.id))";
         List<Object> args = new ArrayList<>(); args.add(from); args.add(to); if (min != null) args.add(min); if (max != null) args.add(max);
-        long denominator = jdbc.queryForObject("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND " + condition, Long.class, args.toArray());
+        long denominator = jdbc.queryForObject("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND " + condition, Long.class, args.toArray());
         List<Object> purchasedArgs = new ArrayList<>(args);
-        long numerator = jdbc.queryForObject("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND " + condition + purchased, Long.class, purchasedArgs.toArray());
+        long numerator = jdbc.queryForObject("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND " + condition + purchased, Long.class, purchasedArgs.toArray());
         Map<String, Object> row = new LinkedHashMap<>(); row.put("label", label); row.put("rate", rate(numerator, denominator)); return row;
     }
 
     private List<Map<String, Object>> rows(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.final_amount) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' ORDER BY bd.business_date DESC,st.id DESC", from, to);
-    }
-
-    private List<Map<String, Object>> rows(LocalDate from, LocalDate to, int page) {
-        return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.final_amount) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' ORDER BY bd.business_date DESC,st.id DESC LIMIT ? OFFSET ?", from, to, 50, page * 50);
-    }
-
-    private long rowsCount(LocalDate from, LocalDate to) {
-        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", Long.class, from, to);
-        return count == null ? 0 : count;
+        return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.final_amount) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' ORDER BY bd.business_date DESC,st.id DESC", from, to);
     }
 
     private List<Map<String, Object>> daily(LocalDate from, LocalDate to) {
-        return addBars(jdbc.queryForList("SELECT bd.business_date AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.final_amount),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY bd.business_date ORDER BY bd.business_date", from, to));
+        return addBars(jdbc.queryForList("SELECT bd.business_date AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.final_amount),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status<>'DELETED' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY bd.business_date ORDER BY bd.business_date", from, to));
     }
 
     private List<Map<String, Object>> monthly(LocalDate from, LocalDate to) {
@@ -131,17 +117,17 @@ public class SalesAnalysisController {
     }
 
     private List<Map<String, Object>> wineSummary(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("SELECT w.name AS label,SUM(o.quantity) AS bottles,SUM(o.final_amount) AS sales FROM orders o JOIN wines w ON w.id=o.wine_id JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' GROUP BY w.id,w.name ORDER BY sales DESC", from, to);
+        return jdbc.queryForList("SELECT w.name AS label,SUM(o.quantity) AS bottles,SUM(o.final_amount) AS sales FROM orders o JOIN wines w ON w.id=o.wine_id JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' GROUP BY w.id,w.name ORDER BY sales DESC", from, to);
     }
 
     private List<Map<String, Object>> declineReasons(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("SELECT COALESCE(NULLIF(TRIM(p.appeal_points),''),'未入力') AS label,COUNT(*) AS count FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND p.result_type<>'PURCHASED' GROUP BY COALESCE(NULLIF(TRIM(p.appeal_points),''),'未入力') ORDER BY count DESC", from, to);
+        return jdbc.queryForList("SELECT COALESCE(NULLIF(TRIM(p.appeal_points),''),'未入力') AS label,COUNT(*) AS count FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND p.result_type<>'PURCHASED' GROUP BY COALESCE(NULLIF(TRIM(p.appeal_points),''),'未入力') ORDER BY count DESC", from, to);
     }
 
     private Map<String, Object> previousStats(LocalDate from, LocalDate to) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("sales", money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
-        result.put("tables", number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
+        result.put("sales", money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to));
+        result.put("tables", number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to));
         result.put("from", from); result.put("to", to);
         return result;
     }

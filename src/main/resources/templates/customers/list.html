@@ -5,5 +5,5 @@
 <main><div class="page-heading"><div><p class="eyebrow">CUSTOMERS</p><h1>顧客を管理</h1><p class="lead">顧客の好みや予算を登録すると、おすすめ選びに使えます。</p></div><a class="button" href="/customers/new">顧客を登録</a></div>
   <p class="success-message" th:if="${param.registered}">登録を完了しました。</p><div th:if="${#lists.isEmpty(customers)}" class="empty-state">まだ顧客が登録されていません。</div>
   <div class="customer-card-grid"><a class="customer-card" th:each="customer : ${customers}" th:href="@{/customers/{id}(id=${customer.id})}"><p class="eyebrow" th:text="${customer.managementCode ?: 'CUSTOMER'}"></p><h2 th:text="${customer.managementName}"></h2><p th:text="${customer.explicitPreferences ?: '好みは未登録です'}"></p><small th:text="${customer.usualPriceMax != null ? '予算上限 ' + customer.usualPriceMax + '円' : '予算は未登録です'}"></small></a></div>
-  <nav class="pagination" th:if="${hasPrevious or hasNext}"><a th:if="${hasPrevious}" th:href="@{/customers(page=${page - 1})}">前へ</a><span th:text="${page + 1}"></span><a th:if="${hasNext}" th:href="@{/customers(page=${page + 1})}">次へ</a></nav>
+  <nav class="pagination" th:if="${hasPrevious == true or hasNext == true}"><a th:if="${hasPrevious == true}" th:href="@{/customers(page=${page - 1})}">前へ</a><span th:text="${page == null ? 1 : page + 1}"></span><a th:if="${hasNext == true}" th:href="@{/customers(page=${page + 1})}">次へ</a></nav>
 </main></body></html>

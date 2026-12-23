@@ -6,6 +6,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.Map;
 
 @Controller
@@ -24,6 +25,7 @@ public class ProposalController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','STAFF')")
     @Transactional(rollbackFor = Exception.class)
     public String save(@PathVariable Long tableId, @RequestParam Long myWineId, @RequestParam(required=false) String appealPoints, @RequestParam(required=false) String actualTalk) {
         if (!activeTableExists(tableId)) return "redirect:/service-records/" + tableId + "/record-view?closed";
