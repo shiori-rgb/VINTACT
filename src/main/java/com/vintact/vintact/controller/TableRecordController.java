@@ -73,7 +73,6 @@ public class TableRecordController {
             return "redirect:/service-records/record";
         }
         tableLabel = tableLabel.trim();
-        businessDate = currentBusinessDate();
         Long businessDayId = findOrCreateBusinessDay(businessDate);
         if (jdbc.queryForObject("SELECT COUNT(*) FROM service_tables WHERE business_day_id=? AND table_label=? AND status='ACTIVE'", Integer.class, businessDayId, tableLabel.trim()) > 0) {
             redirectAttributes.addFlashAttribute("error", "同じ営業日の卓番号・名称がすでに登録されています。");
