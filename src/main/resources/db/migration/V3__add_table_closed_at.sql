@@ -1,1 +1,1 @@
-ALTER TABLE service_tables ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP NULL;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE service_tables ADD COLUMN closed_at TIMESTAMP NULL', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'service_tables' AND column_name = 'closed_at'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

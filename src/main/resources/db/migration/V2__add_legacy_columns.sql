@@ -1,14 +1,9 @@
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS registered_guest_count SMALLINT;
-ALTER TABLE wines ADD COLUMN IF NOT EXISTS characteristics VARCHAR(1000);
-ALTER TABLE wines ADD COLUMN IF NOT EXISTS sweetness_category VARCHAR(20);
-ALTER TABLE service_tables ADD COLUMN IF NOT EXISTS customer_name VARCHAR(100);
-ALTER TABLE service_tables ADD COLUMN IF NOT EXISTS ordered_wine_text VARCHAR(500);
-ALTER TABLE service_tables ADD COLUMN IF NOT EXISTS service_flow TEXT;
-ALTER TABLE service_tables ADD COLUMN IF NOT EXISTS memo TEXT;
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS quantity INT NOT NULL DEFAULT 1;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE customers ADD COLUMN registered_guest_count SMALLINT', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'registered_guest_count'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE wines ADD COLUMN characteristics VARCHAR(1000)', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'wines' AND column_name = 'characteristics'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE wines ADD COLUMN sweetness_category VARCHAR(20)', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'wines' AND column_name = 'sweetness_category'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE service_tables ADD COLUMN customer_name VARCHAR(100)', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'service_tables' AND column_name = 'customer_name'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE service_tables ADD COLUMN ordered_wine_text VARCHAR(500)', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'service_tables' AND column_name = 'ordered_wine_text'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE service_tables ADD COLUMN service_flow TEXT', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'service_tables' AND column_name = 'service_flow'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE service_tables ADD COLUMN memo TEXT', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'service_tables' AND column_name = 'memo'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+SET @sql = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE orders ADD COLUMN quantity INT NOT NULL DEFAULT 1', 'SELECT 1') FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'quantity'); PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-CREATE TABLE IF NOT EXISTS wine_talks (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, wine_id BIGINT NOT NULL, talk_text VARCHAR(1000) NOT NULL, sort_order INT NOT NULL DEFAULT 0,
- created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
- CONSTRAINT fk_talk_wine_v2 FOREIGN KEY (wine_id) REFERENCES wines(id) ON DELETE CASCADE, INDEX idx_talks_wine_v2 (wine_id, sort_order, id)
-);

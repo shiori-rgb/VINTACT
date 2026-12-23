@@ -69,6 +69,12 @@ public class TableRecordController {
                        @RequestParam(required = false) List<String> directQuantity,
                        @RequestParam(required = false) List<String> directOrderTiming,
                        RedirectAttributes redirectAttributes) {
+        String wineValidationError = validateWineInputs(proposalWineId, proposalPrice, proposalActualPrice, proposalQuantity,
+                directWineId, directActualPrice, directQuantity);
+        if (wineValidationError != null) {
+            redirectAttributes.addFlashAttribute("error", wineValidationError);
+            return "redirect:/service-records/record";
+        }
         String validationError = validate(tableLabel, budgetStatus, budget, guestCount, proposalWineId, proposalPrice,
                 proposalStatus, proposalActualPrice, proposalQuantity, directWineId, directActualPrice, directQuantity);
         if (validationError != null) {
@@ -225,6 +231,60 @@ public class TableRecordController {
     private static int integerValue(String value) { try { return value == null || value.isBlank() ? 1 : Math.max(1, Integer.parseInt(value)); } catch (NumberFormatException e) { return 1; } }
     private static String timing(String value) { return "ADDITIONAL".equals(value) ? "ADDITIONAL" : "FIRST"; }
     private static long numberValue(Object value) { return value instanceof Number ? ((Number) value).longValue() : 0L; }
+
+    private String validateWineInputs(List<String> proposalWineId, List<String> proposalPrice,
+                                      List<String> proposalActualPrice, List<String> proposalQuantity,
+                                      List<String> directWineId, List<String> directActualPrice,
+                                      List<String> directQuantity) {
+        int proposalCount = maxSize(proposalWineId, proposalPrice, proposalActualPrice, proposalQuantity);
+        for (int i = 0; i < proposalCount; i++) {
+            String wineIdText = value(proposalWineId, i);
+            String priceText = value(proposalPrice, i);
+            String actualPriceText = value(proposalActualPrice, i);
+            String quantityText = value(proposalQuantity, i);
+            if (!hasInput(wineIdText, priceText, actualPriceText, quantityText)) continue;
+            Long wineId = longValue(wineIdText);
+            if (wineId == null || !activeWineExists(wineId)) return "提案するワインが存在しないか、無効になっています。";
+            if (invalidPrice(priceText) || invalidPrice(actualPriceText)) return "ワイン価格は0円以上の数値で入力してください。";
+            if (invalidQuantity(quantityText)) return "数量は1以上の整数で入力してください。";
+        }
+
+        int directCount = maxSize(directWineId, directActualPrice, directQuantity);
+        for (int i = 0; i < directCount; i++) {
+            String wineIdText = value(directWineId, i);
+            String priceText = value(directActualPrice, i);
+            String quantityText = value(directQuantity, i);
+            if (!hasInput(wineIdText, priceText, quantityText)) continue;
+            Long wineId = longValue(wineIdText);
+            if (wineId == null || !activeWineExists(wineId)) return "注文するワインが存在しないか、無効になっています。";
+            if (invalidPrice(priceText)) return "ワイン価格は0円以上の数値で入力してください。";
+            if (invalidQuantity(quantityText)) return "数量は1以上の整数で入力してください。";
+        }
+        return null;
+    }
+
+    private boolean activeWineExists(Long wineId) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM wines WHERE id=? AND is_deleted=FALSE", Integer.class, wineId);
+        return count != null && count > 0;
+    }
+
+    private static boolean invalidPrice(String value) {
+        if (value == null || value.isBlank()) return false;
+        try { return new BigDecimal(value).compareTo(BigDecimal.ZERO) < 0; }
+        catch (NumberFormatException e) { return true; }
+    }
+
+    private static boolean invalidQuantity(String value) {
+        if (value == null || value.isBlank()) return false;
+        try { return Integer.parseInt(value) < 1; }
+        catch (NumberFormatException e) { return true; }
+    }
+
+    private static boolean hasInput(String wineId, String... values) {
+        if (wineId != null && !wineId.isBlank()) return true;
+        for (String value : values) if (value != null && !value.isBlank() && !"1".equals(value)) return true;
+        return false;
+    }
 
     private String validate(String tableLabel, String budgetStatus, BigDecimal budget, Integer guests,
                             List<String> proposalWineId, List<String> proposalPrice, List<String> proposalStatus,
