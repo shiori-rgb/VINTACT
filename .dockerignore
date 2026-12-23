@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+target
+build
+out
+
+.demo-data
+.env
+backups
+*.log
