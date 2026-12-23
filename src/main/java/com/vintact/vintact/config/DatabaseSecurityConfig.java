@@ -87,19 +87,16 @@ public class DatabaseSecurityConfig {
             @Value("${vintact.app.password:}") String password,
             @Value("${vintact.app.role:OWNER}") String role) {
         return args -> {
-            if (username.isBlank() || password.isBlank()) {
-                throw new IllegalStateException("VINTACT_APP_USER and VINTACT_APP_PASSWORD must be configured");
-            }
+            if (username.isBlank()) return;
             String normalizedRole = role.toUpperCase();
             if (!ROLES.contains(normalizedRole)) {
                 throw new IllegalStateException("VINTACT_APP_ROLE must be OWNER, MANAGER, or STAFF");
             }
             String hash = encoder.encode(password);
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM app_users WHERE username=?", Integer.class, username);
-            if (count != null && count > 0) {
-                jdbc.update("UPDATE app_users SET password_hash=?, role=?, enabled=TRUE, updated_at=CURRENT_TIMESTAMP WHERE username=?",
-                        hash, normalizedRole, username);
-            } else {
+            if (count == null || count == 0) {
+                if (password.isBlank()) throw new IllegalStateException("VINTACT_APP_PASSWORD must be configured for the first user");
+                String hash = encoder.encode(password);
                 jdbc.update("INSERT INTO app_users(username,password_hash,role,enabled) VALUES(?,?,?,TRUE)",
                         username, hash, normalizedRole);
             }

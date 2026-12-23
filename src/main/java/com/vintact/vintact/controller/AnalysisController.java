@@ -15,7 +15,7 @@ public class AnalysisController {
         model.addAttribute("wineCount", number("SELECT COUNT(*) FROM wines WHERE is_deleted=FALSE"));
         model.addAttribute("myWineCount", number("SELECT COUNT(*) FROM my_wines WHERE is_active=TRUE"));
         model.addAttribute("customerCount", number("SELECT COUNT(*) FROM customers WHERE is_deleted=FALSE"));
-        model.addAttribute("serviceCount", number("SELECT COUNT(*) FROM service_tables WHERE status='ACTIVE'"));
+        model.addAttribute("serviceCount", number("SELECT COUNT(*) FROM service_tables WHERE status<>'DELETED'"));
         model.addAttribute("proposalCount", number("SELECT COUNT(*) FROM wine_proposals"));
         model.addAttribute("orderCount", number("SELECT COUNT(*) FROM orders WHERE status='CONFIRMED'"));
         model.addAttribute("salesTotal", number("SELECT COALESCE(SUM(final_amount),0) FROM orders WHERE status='CONFIRMED'"));

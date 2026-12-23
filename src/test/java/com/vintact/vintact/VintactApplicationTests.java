@@ -10,6 +10,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import java.time.LocalDate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,7 +33,7 @@ class VintactApplicationTests {
 
 	@BeforeEach
 	void setUpMockMvc() {
-		mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
+		mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity()).build();
 	}
 
 	@Test
@@ -51,6 +53,7 @@ class VintactApplicationTests {
 	}
 
 	@Test
+	@WithMockUser(roles = "OWNER")
 	void serviceRecordCanBeClosedAndClosedTableCannotReceiveOrder() throws Exception {
 		jdbcTemplate.update("INSERT INTO wines(name,producer,wine_type,country,reference_price) VALUES('Test Wine','Test Producer','RED','Japan',5000)");
 		Long wineId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM wines", Long.class);
@@ -89,6 +92,7 @@ class VintactApplicationTests {
 	}
 
 	@Test
+	@WithMockUser(roles = "OWNER")
 	void orderDiscountIsStoredInFinalAmount() throws Exception {
 		LocalDate businessDate = LocalDate.of(2099, 1, 4);
 		jdbcTemplate.update("INSERT INTO business_days(business_date) VALUES(?)", businessDate);
@@ -112,6 +116,7 @@ class VintactApplicationTests {
 	}
 
 	@Test
+	@WithMockUser(roles = "OWNER")
 	void serviceRecordRollsBackWhenOrderDataCannotBeStored() throws Exception {
 		LocalDate businessDate = LocalDate.of(2099, 1, 5);
 		jdbcTemplate.update("INSERT INTO wines(name,producer,wine_type,country,reference_price) VALUES('Rollback Wine','Test Producer','RED','Japan',5000)");
@@ -132,6 +137,7 @@ class VintactApplicationTests {
 	}
 
 	@Test
+	@WithMockUser(roles = "OWNER")
 	void invalidWineIsRejectedBeforeServiceRecordIsSaved() throws Exception {
 		LocalDate businessDate = LocalDate.of(2099, 1, 3);
 
@@ -146,5 +152,19 @@ class VintactApplicationTests {
 
 		org.junit.jupiter.api.Assertions.assertEquals(0L,
 				jdbcTemplate.queryForObject("SELECT COUNT(*) FROM service_tables WHERE table_label=?", Long.class, "INVALID-01"));
+	}
+
+	@Test
+	@WithMockUser(roles = "STAFF")
+	void staffCannotManageUsers() throws Exception {
+		mockMvc.perform(post("/users").param("username", "blocked").param("password", "long-password-123").param("role", "STAFF"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(roles = "STAFF")
+	void staffCannotCloseTable() throws Exception {
+		mockMvc.perform(post("/service-records/{id}/close", 999999L))
+				.andExpect(status().isForbidden());
 	}
 }

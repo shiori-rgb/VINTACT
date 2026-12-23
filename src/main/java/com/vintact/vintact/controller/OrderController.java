@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.Map;
+import org.springframework.dao.EmptyResultDataAccessException;
 
 @Controller
 @RequestMapping("/service-records/{tableId}/orders")
@@ -29,7 +30,12 @@ public class OrderController {
     @Transactional(rollbackFor = Exception.class)
     public String save(@PathVariable Long tableId, @RequestParam Long myWineId, @RequestParam(defaultValue="0") Long discountAmount) {
         if (!activeTableExists(tableId)) return "redirect:/service-records/" + tableId + "/record-view?closed";
-        Map<String,Object> wine = jdbc.queryForMap("SELECT mw.wine_id,mw.bottle_price FROM my_wines mw JOIN wines w ON w.id=mw.wine_id WHERE mw.id=? AND mw.is_active=TRUE AND w.is_deleted=FALSE", myWineId);
+        Map<String,Object> wine;
+        try {
+            wine = jdbc.queryForMap("SELECT mw.wine_id,mw.bottle_price FROM my_wines mw JOIN wines w ON w.id=mw.wine_id WHERE mw.id=? AND mw.is_active=TRUE AND w.is_deleted=FALSE", myWineId);
+        } catch (EmptyResultDataAccessException e) {
+            return "redirect:/service-records/" + tableId + "/record-view?error=invalidWine";
+        }
         long bottlePrice = ((Number) wine.get("bottle_price")).longValue();
         long discount = Math.max(0, Math.min(discountAmount, bottlePrice));
         long finalAmount = bottlePrice - discount;
