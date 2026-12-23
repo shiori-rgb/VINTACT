@@ -5,6 +5,10 @@ main {
   margin-right: 0;
 }
 
+/* 接客記録は入力項目を絞り、注文入力を見やすくする */
+.order-entry .entry-grid { grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr) minmax(150px, 1fr); }
+.order-entry input[readonly] { background: #f5eee3; color: var(--wine); font-weight: 700; }
+
 .pagination { display:flex; gap:16px; align-items:center; justify-content:center; margin:28px 0; }
 .pagination a { color:var(--accent); text-decoration:none; }
 .table-status-panel { display:flex; align-items:center; justify-content:space-between; gap:16px; }
@@ -378,6 +382,16 @@ nav {
 .recommendation-form input { width: 100%; }
 .recommendation-form button { width: 180px; }
 .recommendation-note, .recommendation-empty { padding-left: 0; }
+.recommendation-actions { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.recommendation-actions > button { flex: 0 0 180px; }
+.wine-name-search { display: flex; align-items: center; width: min(390px, 100%); height: 48px; border: 1px solid var(--wine); border-radius: 2px; background: var(--surface); }
+.wine-name-search:focus-within { border-color: var(--accent-deep); }
+.wine-search-icon { width: 16px; height: 16px; margin-left: 14px; border: 1.5px solid var(--wine); border-radius: 50%; position: relative; flex: 0 0 16px; }
+.wine-search-icon::after { content: ""; position: absolute; width: 7px; height: 1.5px; background: var(--wine); transform: rotate(45deg); right: -5px; bottom: -3px; }
+.wine-name-search input { min-width: 0; flex: 1; border: 0; background: transparent; padding: 10px 12px; outline: 0; }
+.wine-name-search button { display: none; width: 32px; padding: 0; border: 0; background: transparent; color: var(--wine); box-shadow: none; font-size: 20px; }
+.wine-name-search button:not([hidden]) { display: block; }
+.wine-name-count { min-height: 1.5em; margin: 20px 0 8px; color: var(--muted); font-size: 13px; }
 .recommendation-card { border-width: 1px; box-shadow: 0 8px 20px rgba(57,43,27,.06); }
 .recommendation-card.wine-type-red { border-color: #d9a0ad; box-shadow: 0 8px 20px rgba(201,126,143,.12); }
 .recommendation-card.wine-type-white { border-color: #d9bd73; box-shadow: 0 8px 20px rgba(217,189,115,.10); }
@@ -416,4 +430,6 @@ label:has(input[name="proposalActualPrice"]) { display: none; }
   .analysis-row span:last-child { grid-column: auto; }
   .record-summary div { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 12px; }
   .record-summary div:last-child { border-bottom: 0; }
+  .recommendation-actions { align-items: stretch; flex-direction: column; gap: 12px; }
+  .recommendation-actions > button, .wine-name-search { width: 100%; flex-basis: auto; }
 }

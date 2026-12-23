@@ -47,12 +47,10 @@ public class TableRecordController {
     @PreAuthorize("hasAnyRole('OWNER','MANAGER','STAFF')")
     @Transactional(rollbackFor = Exception.class)
     public String save(@RequestParam LocalDate businessDate,
-                       @RequestParam String tableLabel,
                        @RequestParam(defaultValue = "unknown") String budgetStatus,
                        @RequestParam(required = false) BigDecimal budget,
                        @RequestParam(required = false) String customerName,
                        @RequestParam(required = false) Integer guestCount,
-                       @RequestParam(required = false) String visitPurpose,
                        @RequestParam(required = false) String preferredTaste,
                        @RequestParam(required = false) String serviceFlow,
                        @RequestParam(required = false) String memo,
@@ -75,26 +73,22 @@ public class TableRecordController {
             redirectAttributes.addFlashAttribute("error", wineValidationError);
             return "redirect:/service-records/record";
         }
-        String validationError = validate(tableLabel, budgetStatus, budget, guestCount, proposalWineId, proposalPrice,
+        String validationError = validate(budgetStatus, budget, guestCount, proposalWineId, proposalPrice,
                 proposalStatus, proposalActualPrice, proposalQuantity, directWineId, directActualPrice, directQuantity);
         if (validationError != null) {
             redirectAttributes.addFlashAttribute("error", validationError);
             return "redirect:/service-records/record";
         }
-        tableLabel = tableLabel.trim();
         Long businessDayId = findOrCreateBusinessDay(businessDate);
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM service_tables WHERE business_day_id=? AND table_label=? AND status='ACTIVE'", Integer.class, businessDayId, tableLabel.trim()) > 0) {
-            redirectAttributes.addFlashAttribute("error", "同じ営業日の卓番号・名称がすでに登録されています。");
-            return "redirect:/service-records/record";
-        }
+        // 卓番号・名称は画面入力から外したため、同一営業日でも複数の記録を登録できる。
         BigDecimal savedBudget = "known".equals(budgetStatus) ? (budget == null ? BigDecimal.ZERO : budget) : null;
         if (guestCount == null && customerName != null && !customerName.isBlank()) {
             List<Integer> registeredCounts = jdbc.query("SELECT registered_guest_count FROM customers WHERE management_name=? AND is_deleted=FALSE AND registered_guest_count IS NOT NULL LIMIT 1", (rs, n) -> rs.getInt(1), customerName.trim());
             if (!registeredCounts.isEmpty()) guestCount = registeredCounts.get(0);
         }
-        Long tableId = insertTable(businessDayId, tableLabel, savedBudget, customerName, guestCount,
-                visitPurpose, preferredTaste, serviceFlow, memo);
-        audit.record("CREATE", "SERVICE_TABLE", tableId, "business_date=" + businessDate + ",table=" + tableLabel);
+        Long tableId = insertTable(businessDayId, null, savedBudget, customerName, guestCount,
+                null, preferredTaste, serviceFlow, memo);
+        audit.record("CREATE", "SERVICE_TABLE", tableId, "business_date=" + businessDate);
 
         int proposalCount = maxSize(proposalWineId, proposalPrice, proposalStatus, proposalTalk, proposalReaction,
                 proposalActualPrice, proposalQuantity, proposalOrderTiming);
@@ -195,7 +189,7 @@ public class TableRecordController {
         KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             PreparedStatement ps = connection.prepareStatement("INSERT INTO service_tables(business_day_id,table_label,visited_at,customer_name,guest_count,visit_purpose,budget,preferred_taste,reflection,service_flow,memo) VALUES(?,?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS);
-            ps.setLong(1, dayId); ps.setString(2, label); ps.setObject(3, LocalDateTime.now()); ps.setString(4, customerName);
+            ps.setLong(1, dayId); ps.setObject(2, label == null || label.isBlank() ? null : label); ps.setObject(3, LocalDateTime.now()); ps.setString(4, customerName);
             if (guests == null) ps.setObject(5, null); else ps.setInt(5, guests);
             ps.setString(6, purpose); ps.setBigDecimal(7, budget); ps.setString(8, taste); ps.setString(9, memo); ps.setString(10, flow); ps.setString(11, memo);
             return ps;
@@ -286,11 +280,10 @@ public class TableRecordController {
         return false;
     }
 
-    private String validate(String tableLabel, String budgetStatus, BigDecimal budget, Integer guests,
+    private String validate(String budgetStatus, BigDecimal budget, Integer guests,
                             List<String> proposalWineId, List<String> proposalPrice, List<String> proposalStatus,
                             List<String> proposalActualPrice, List<String> proposalQuantity,
                             List<String> directWineId, List<String> directActualPrice, List<String> directQuantity) {
-        if (tableLabel == null || tableLabel.isBlank()) return "卓番号・名称を入力してください。";
         if (guests != null && guests < 1) return "人数は1以上で入力してください。";
         if (!"unknown".equals(budgetStatus) && !"known".equals(budgetStatus)) return "予算の設定を選択してください。";
         if ("known".equals(budgetStatus) && (budget == null || budget.compareTo(BigDecimal.ZERO) < 0)) return "予算は0円以上で入力してください。";
