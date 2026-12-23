@@ -14,6 +14,7 @@ public class OrderController {
 
     @GetMapping("/new")
     public String form(@PathVariable Long tableId, Model model) {
+        if (!activeTableExists(tableId)) return "redirect:/service-records/" + tableId + "/record-view?closed";
         model.addAttribute("tableId", tableId);
         model.addAttribute("myWines", jdbc.queryForList("SELECT mw.id, mw.wine_id AS wineId, w.name, mw.bottle_price AS bottlePrice FROM my_wines mw JOIN wines w ON w.id=mw.wine_id WHERE mw.is_active=TRUE ORDER BY w.name"));
         return "service/order-form";
@@ -21,11 +22,17 @@ public class OrderController {
 
     @PostMapping
     public String save(@PathVariable Long tableId, @RequestParam Long myWineId, @RequestParam(defaultValue="0") Long discountAmount) {
+        if (!activeTableExists(tableId)) return "redirect:/service-records/" + tableId + "/record-view?closed";
         Map<String,Object> wine = jdbc.queryForMap("SELECT wine_id,bottle_price FROM my_wines WHERE id=? AND is_active=TRUE", myWineId);
         long bottlePrice = ((Number) wine.get("bottle_price")).longValue();
         long discount = Math.max(0, Math.min(discountAmount, bottlePrice));
         long finalAmount = bottlePrice - discount;
         jdbc.update("INSERT INTO orders(service_table_id,wine_id,ordered_at,bottle_price,discount_amount,final_amount) VALUES(?,?,CURRENT_TIMESTAMP,?,?,?)", tableId, wine.get("wine_id"), bottlePrice, discount, finalAmount);
         return "redirect:/service-records/" + tableId + "?saved=order";
+    }
+
+    private boolean activeTableExists(Long tableId) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM service_tables WHERE id=? AND status='ACTIVE'", Integer.class, tableId);
+        return count != null && count > 0;
     }
 }

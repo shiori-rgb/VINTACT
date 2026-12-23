@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS service_tables (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, business_day_id BIGINT NOT NULL, customer_id BIGINT, customer_name VARCHAR(100), table_label VARCHAR(50), visited_at TIMESTAMP NOT NULL,
  guest_count SMALLINT, companion_relation VARCHAR(50), visit_purpose VARCHAR(50), visit_type VARCHAR(30), weather VARCHAR(30), temperature DECIMAL(4,1), budget DECIMAL(12,0),
  ordered_wine_text VARCHAR(500), preferred_taste VARCHAR(500), preferred_wine_text VARCHAR(500), service_flow TEXT, memo TEXT, interest_level VARCHAR(30), knowledge_level VARCHAR(30), has_food BOOLEAN, reflection TEXT,
- status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', closed_at TIMESTAMP NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  CONSTRAINT fk_table_day FOREIGN KEY (business_day_id) REFERENCES business_days(id), CONSTRAINT fk_table_customer FOREIGN KEY (customer_id) REFERENCES customers(id), CONSTRAINT uq_table_day_label UNIQUE (business_day_id, table_label), INDEX idx_tables_day (business_day_id, visited_at)
 );
 CREATE TABLE IF NOT EXISTS wine_proposals (

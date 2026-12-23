@@ -121,7 +121,7 @@ public class TableRecordController {
 
     @GetMapping("/{tableId}/record-view")
     public String detail(@PathVariable Long tableId, @RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to, Model model) {
-        List<Map<String, Object>> tables = jdbc.queryForList("SELECT st.*, bd.business_date FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE st.id=? AND st.status='ACTIVE'", tableId);
+        List<Map<String, Object>> tables = jdbc.queryForList("SELECT st.*, bd.business_date FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE st.id=? AND st.status<>'DELETED'", tableId);
         if (tables.isEmpty()) return "redirect:/service-records/record";
         model.addAttribute("table", tables.get(0));
         model.addAttribute("proposals", jdbc.queryForList("SELECT p.*, w.name AS wine_name FROM wine_proposals p JOIN wines w ON w.id=p.wine_id WHERE p.service_table_id=? ORDER BY p.proposed_at,p.id", tableId));
@@ -130,6 +130,22 @@ public class TableRecordController {
         model.addAttribute("analysisStart", from);
         model.addAttribute("analysisEnd", to);
         return "service/record-detail";
+    }
+
+    @PostMapping("/{tableId}/close")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public String close(@PathVariable Long tableId, RedirectAttributes redirectAttributes) {
+        int updated = jdbc.update("UPDATE service_tables SET status='CLOSED', closed_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='ACTIVE'", tableId);
+        redirectAttributes.addFlashAttribute("notice", updated == 1 ? "卓を閉じ、履歴として保存しました。" : "この卓はすでに閉じられているか、存在しません。");
+        return "redirect:/service-records/" + tableId + "/record-view";
+    }
+
+    @PostMapping("/{tableId}/reopen")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public String reopen(@PathVariable Long tableId, RedirectAttributes redirectAttributes) {
+        int updated = jdbc.update("UPDATE service_tables SET status='ACTIVE', closed_at=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='CLOSED'", tableId);
+        redirectAttributes.addFlashAttribute("notice", updated == 1 ? "卓を再開しました。" : "再開できる閉鎖済み卓がありません。");
+        return "redirect:/service-records/" + tableId + "/record-view";
     }
 
     @PostMapping("/{tableId}/delete")

@@ -1,0 +1,1 @@
+ALTER TABLE service_tables ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP NULL;
