@@ -34,3 +34,4 @@ build/
 /.env
 .demo-data/
 backups/
+*.log
