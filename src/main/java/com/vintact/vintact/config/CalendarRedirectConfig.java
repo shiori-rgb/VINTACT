@@ -21,12 +21,14 @@ public class CalendarRedirectConfig implements WebMvcConfigurer {
                     return false;
                 }
                 if ("/service-records/new".equals(uri)) {
-                    response.sendRedirect("/service-records/record");
+                    String query = request.getQueryString();
+                    response.sendRedirect("/service-records/record" + (query == null ? "" : "?" + query));
                     return false;
                 }
                 if (uri.matches("/service-records/[0-9]+")) {
                     String id = uri.substring(uri.lastIndexOf('/') + 1);
-                    response.sendRedirect("/service-records/" + id + "/record-view");
+                    String query = request.getQueryString();
+                    response.sendRedirect("/service-records/" + id + "/record-view" + (query == null ? "" : "?" + query));
                     return false;
                 }
                 return true;
