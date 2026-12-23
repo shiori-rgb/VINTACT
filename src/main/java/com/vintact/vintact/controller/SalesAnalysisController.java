@@ -34,7 +34,7 @@ public class SalesAnalysisController {
         if (invalidRange) { model.addAttribute("error", "開始日は終了日以前の日付にしてください。"); from = LocalDate.now(); to = from; }
 
         long tableCount = number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
-        BigDecimal sales = money("SELECT COALESCE(SUM(o.bottle_price * o.quantity),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
+        BigDecimal sales = money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
         long proposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
         long purchasedProposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' AND (p.result_type='PURCHASED' OR EXISTS (SELECT 1 FROM orders o WHERE o.proposal_id=p.id))", from, to);
         long orderTables = number("SELECT COUNT(DISTINCT o.service_table_id) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to);
@@ -80,15 +80,15 @@ public class SalesAnalysisController {
     }
 
     private List<Map<String, Object>> rows(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.bottle_price*o.quantity) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' ORDER BY bd.business_date DESC,st.id DESC", from, to);
+        return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.final_amount) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' ORDER BY bd.business_date DESC,st.id DESC", from, to);
     }
 
     private List<Map<String, Object>> daily(LocalDate from, LocalDate to) {
-        return addBars(jdbc.queryForList("SELECT bd.business_date AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.bottle_price*o.quantity),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY bd.business_date ORDER BY bd.business_date", from, to));
+        return addBars(jdbc.queryForList("SELECT bd.business_date AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.final_amount),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY bd.business_date ORDER BY bd.business_date", from, to));
     }
 
     private List<Map<String, Object>> monthly(LocalDate from, LocalDate to) {
-        return addBars(jdbc.queryForList("SELECT DATE_FORMAT(bd.business_date,'%Y-%m') AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.bottle_price*o.quantity),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY DATE_FORMAT(bd.business_date,'%Y-%m') ORDER BY label", from, to));
+        return addBars(jdbc.queryForList("SELECT DATE_FORMAT(bd.business_date,'%Y-%m') AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.final_amount),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY DATE_FORMAT(bd.business_date,'%Y-%m') ORDER BY label", from, to));
     }
 
     private List<Map<String, Object>> addBars(List<Map<String, Object>> rows) {
@@ -101,7 +101,7 @@ public class SalesAnalysisController {
     }
 
     private List<Map<String, Object>> wineSummary(LocalDate from, LocalDate to) {
-        return jdbc.queryForList("SELECT w.name AS label,SUM(o.quantity) AS bottles,SUM(o.bottle_price*o.quantity) AS sales FROM orders o JOIN wines w ON w.id=o.wine_id JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' GROUP BY w.id,w.name ORDER BY sales DESC", from, to);
+        return jdbc.queryForList("SELECT w.name AS label,SUM(o.quantity) AS bottles,SUM(o.final_amount) AS sales FROM orders o JOIN wines w ON w.id=o.wine_id JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' GROUP BY w.id,w.name ORDER BY sales DESC", from, to);
     }
 
     private List<Map<String, Object>> declineReasons(LocalDate from, LocalDate to) {
@@ -110,7 +110,7 @@ public class SalesAnalysisController {
 
     private Map<String, Object> previousStats(LocalDate from, LocalDate to) {
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("sales", money("SELECT COALESCE(SUM(o.bottle_price*o.quantity),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
+        result.put("sales", money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
         result.put("tables", number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE'", from, to));
         result.put("from", from); result.put("to", to);
         return result;

@@ -126,7 +126,7 @@ public class TableRecordController {
         model.addAttribute("table", tables.get(0));
         model.addAttribute("proposals", jdbc.queryForList("SELECT p.*, w.name AS wine_name FROM wine_proposals p JOIN wines w ON w.id=p.wine_id WHERE p.service_table_id=? ORDER BY p.proposed_at,p.id", tableId));
         model.addAttribute("orders", jdbc.queryForList("SELECT o.*, w.name AS wine_name FROM orders o JOIN wines w ON w.id=o.wine_id WHERE o.service_table_id=? ORDER BY o.ordered_at,o.id", tableId));
-        model.addAttribute("sales", jdbc.queryForObject("SELECT COALESCE(SUM(bottle_price * quantity),0) FROM orders WHERE service_table_id=?", BigDecimal.class, tableId));
+        model.addAttribute("sales", jdbc.queryForObject("SELECT COALESCE(SUM(final_amount),0) FROM orders WHERE service_table_id=?", BigDecimal.class, tableId));
         model.addAttribute("analysisStart", from);
         model.addAttribute("analysisEnd", to);
         return "service/record-detail";
