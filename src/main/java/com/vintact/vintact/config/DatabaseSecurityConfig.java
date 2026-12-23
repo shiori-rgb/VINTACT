@@ -60,7 +60,7 @@ public class DatabaseSecurityConfig {
                 .addFilterBefore(new LoginAttemptFilter(loginAttemptService), UsernamePasswordAuthenticationFilter.class)
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/css/**", "/login")
+                        .requestMatchers("/css/**", "/login", "/health")
                         .permitAll()
                         .anyRequest()
                         .authenticated())

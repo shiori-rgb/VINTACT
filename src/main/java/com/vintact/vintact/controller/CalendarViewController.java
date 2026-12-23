@@ -47,9 +47,25 @@ public class CalendarViewController {
             return new CalendarCell(date, day == null ? null : day.getId(), day != null, wineDates.contains(date));
         }).toList();
         String keyword = customer == null ? "" : customer.trim();
-        List<Map<String, Object>> customerRecords = keyword.isBlank() ? List.of() : jdbc.queryForList("SELECT st.id,bd.business_date,st.visited_at,st.table_label,COALESCE(st.customer_name,c.management_name) AS customer_name FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id LEFT JOIN customers c ON c.id=st.customer_id WHERE st.status='ACTIVE' AND COALESCE(st.customer_name,c.management_name) LIKE ? ORDER BY bd.business_date DESC,st.visited_at DESC", "%" + keyword + "%");
+        List<Map<String, Object>> customerRecords = keyword.isBlank() ? List.of() : jdbc.queryForList("SELECT st.id,bd.business_date,st.visited_at,st.table_label,COALESCE(st.customer_name,c.management_name) AS customer_name FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id LEFT JOIN customers c ON c.id=st.customer_id WHERE st.status<>'DELETED' AND COALESCE(st.customer_name,c.management_name) LIKE ? ORDER BY bd.business_date DESC,st.visited_at DESC", "%" + keyword + "%");
         if (!keyword.isBlank()) {
-            customerRecords = jdbc.queryForList("SELECT bd.id AS business_day_id,bd.business_date,GROUP_CONCAT(DISTINCT st.table_label ORDER BY st.table_label SEPARATOR ', ') AS table_label FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id LEFT JOIN customers c ON c.id=st.customer_id WHERE st.status='ACTIVE' AND COALESCE(st.customer_name,c.management_name) LIKE ? GROUP BY bd.id,bd.business_date ORDER BY bd.business_date DESC", "%" + keyword + "%");
+            List<Map<String, Object>> matches = jdbc.queryForList("SELECT bd.id AS business_day_id,bd.business_date,st.table_label FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id LEFT JOIN customers c ON c.id=st.customer_id WHERE st.status<>'DELETED' AND COALESCE(st.customer_name,c.management_name) LIKE ? ORDER BY bd.business_date DESC,st.table_label", "%" + keyword + "%");
+            Map<Object, Map<String, Object>> grouped = new java.util.LinkedHashMap<>();
+            for (Map<String, Object> match : matches) {
+                Object dayId = match.get("business_day_id");
+                Map<String, Object> row = grouped.computeIfAbsent(dayId, ignored -> {
+                    Map<String, Object> created = new java.util.LinkedHashMap<>();
+                    created.put("business_day_id", dayId);
+                    created.put("business_date", match.get("business_date"));
+                    created.put("table_label", new StringBuilder());
+                    return created;
+                });
+                StringBuilder labels = (StringBuilder) row.get("table_label");
+                if (labels.length() > 0) labels.append(", ");
+                labels.append(match.get("table_label"));
+            }
+            customerRecords = new java.util.ArrayList<>(grouped.values());
+            customerRecords.forEach(row -> row.put("table_label", row.get("table_label").toString()));
         }
         model.addAttribute("calendarCells", calendarCells);
         model.addAttribute("calendarMonth", target);

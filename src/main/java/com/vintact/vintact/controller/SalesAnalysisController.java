@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -25,7 +26,8 @@ public class SalesAnalysisController {
 
     @GetMapping("/sales-analysis")
     public String index(@RequestParam(required = false) LocalDate start,
-                        @RequestParam(required = false) LocalDate end, Model model) {
+                        @RequestParam(required = false) LocalDate end,
+                        @RequestParam(defaultValue = "0") int page, Model model) {
         LocalDate to = end == null ? LocalDate.now() : end;
         LocalDate from = start == null ? to.minusDays(6) : start;
         boolean invalidRange = from.isAfter(to);
@@ -47,7 +49,11 @@ public class SalesAnalysisController {
         metrics.put("additional", rate(additionalTables, orderTables));
         model.addAttribute("metrics", metrics);
         model.addAttribute("bands", bands(from, to));
-        model.addAttribute("rows", rows(from, to));
+        int safePage = Math.max(0, page);
+        model.addAttribute("rows", rows(from, to, safePage));
+        model.addAttribute("analysisPage", safePage);
+        model.addAttribute("hasPreviousRows", safePage > 0);
+        model.addAttribute("hasNextRows", rowsCount(from, to) > (safePage + 1) * 50);
         model.addAttribute("daily", daily(from, to));
         model.addAttribute("monthly", monthly(from, to));
         model.addAttribute("wineSummary", wineSummary(from, to));
@@ -83,12 +89,36 @@ public class SalesAnalysisController {
         return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.final_amount) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status='ACTIVE' ORDER BY bd.business_date DESC,st.id DESC", from, to);
     }
 
+    private List<Map<String, Object>> rows(LocalDate from, LocalDate to, int page) {
+        return jdbc.queryForList("SELECT st.id,bd.business_date,st.table_label,st.budget,COALESCE((SELECT SUM(o.final_amount) FROM orders o WHERE o.service_table_id=st.id),0) AS sales FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' ORDER BY bd.business_date DESC,st.id DESC LIMIT ? OFFSET ?", from, to, 50, page * 50);
+    }
+
+    private long rowsCount(LocalDate from, LocalDate to) {
+        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", Long.class, from, to);
+        return count == null ? 0 : count;
+    }
+
     private List<Map<String, Object>> daily(LocalDate from, LocalDate to) {
         return addBars(jdbc.queryForList("SELECT bd.business_date AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.final_amount),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY bd.business_date ORDER BY bd.business_date", from, to));
     }
 
     private List<Map<String, Object>> monthly(LocalDate from, LocalDate to) {
-        return addBars(jdbc.queryForList("SELECT DATE_FORMAT(bd.business_date,'%Y-%m') AS label,COUNT(DISTINCT st.id) AS tables,COALESCE(SUM(o.final_amount),0) AS sales FROM business_days bd LEFT JOIN service_tables st ON st.business_day_id=bd.id AND st.status='ACTIVE' LEFT JOIN orders o ON o.service_table_id=st.id WHERE bd.business_date BETWEEN ? AND ? GROUP BY DATE_FORMAT(bd.business_date,'%Y-%m') ORDER BY label", from, to));
+        Map<YearMonth, Map<String, Object>> grouped = new LinkedHashMap<>();
+        for (Map<String, Object> row : daily(from, to)) {
+            Object raw = row.get("label");
+            LocalDate date = raw instanceof java.sql.Date sqlDate ? sqlDate.toLocalDate() : LocalDate.parse(raw.toString());
+            YearMonth month = YearMonth.from(date);
+            Map<String, Object> target = grouped.computeIfAbsent(month, ignored -> {
+                Map<String, Object> value = new LinkedHashMap<>();
+                value.put("label", month.toString());
+                value.put("tables", 0L);
+                value.put("sales", BigDecimal.ZERO);
+                return value;
+            });
+            target.put("tables", ((Number) target.get("tables")).longValue() + ((Number) row.get("tables")).longValue());
+            target.put("sales", ((BigDecimal) target.get("sales")).add(new BigDecimal(row.get("sales").toString())));
+        }
+        return addBars(new ArrayList<>(grouped.values()));
     }
 
     private List<Map<String, Object>> addBars(List<Map<String, Object>> rows) {

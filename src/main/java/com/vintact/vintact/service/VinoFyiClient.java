@@ -5,18 +5,31 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vintact.vintact.domain.Wine;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class VinoFyiClient {
-    private final RestClient client = RestClient.builder().baseUrl("https://vinofyi.com").build();
+    private static final Logger log = LoggerFactory.getLogger(VinoFyiClient.class);
+    private final RestClient client;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public VinoFyiClient() {
+        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(Duration.ofSeconds(10));
+        this.client = RestClient.builder().baseUrl("https://vinofyi.com").requestFactory(factory).build();
+    }
 
     public List<VinoFyiResult> search(String query) {
         if (query == null || query.isBlank()) return List.of();
-        try {
+        for (int attempt = 1; attempt <= 2; attempt++) try {
             String body = client.get().uri(uri -> uri.path("/api/search/").queryParam("q", query).build())
                     .retrieve().body(String.class);
             JsonNode results = objectMapper.readTree(body).path("results");
@@ -27,14 +40,15 @@ public class VinoFyiClient {
                 }
             }
             return wines;
-        } catch (Exception ignored) {
-            return List.of();
+        } catch (Exception ex) {
+            log.warn("VinoFyi search failed (attempt {}): {}", attempt, ex.getMessage());
         }
+        return List.of();
     }
 
     public Wine detail(String slug) {
         if (slug == null || slug.isBlank()) return null;
-        try {
+        for (int attempt = 1; attempt <= 2; attempt++) try {
             String body = client.get().uri("/api/wine/{slug}/", slug).retrieve().body(String.class);
             JsonNode wineNode = objectMapper.readTree(body);
             Wine wine = new Wine();
@@ -45,9 +59,10 @@ public class VinoFyiClient {
             wine.setCountry(wineNode.path("country").asText());
             wine.setRegion(wineNode.path("region").asText());
             return wine;
-        } catch (Exception ignored) {
-            return null;
+        } catch (Exception ex) {
+            log.warn("VinoFyi detail failed (attempt {}): {}", attempt, ex.getMessage());
         }
+        return null;
     }
 
     private String normalizeType(String type) {

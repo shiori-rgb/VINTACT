@@ -1,5 +1,6 @@
 package com.vintact.vintact.controller;
 
+import com.vintact.vintact.service.AuditLogService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -27,9 +28,10 @@ import java.util.Map;
 @RequestMapping("/service-records")
 public class TableRecordController {
     private final JdbcTemplate jdbc;
+    private final AuditLogService audit;
 
-    public TableRecordController(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public TableRecordController(JdbcTemplate jdbc, AuditLogService audit) {
+        this.jdbc = jdbc; this.audit = audit;
     }
 
     @GetMapping("/record")
@@ -85,6 +87,7 @@ public class TableRecordController {
         }
         Long tableId = insertTable(businessDayId, tableLabel, savedBudget, customerName, guestCount,
                 visitPurpose, preferredTaste, serviceFlow, memo);
+        audit.record("CREATE", "SERVICE_TABLE", tableId, "business_date=" + businessDate + ",table=" + tableLabel);
 
         int proposalCount = maxSize(proposalWineId, proposalPrice, proposalStatus, proposalTalk, proposalReaction,
                 proposalActualPrice, proposalQuantity, proposalOrderTiming);
@@ -136,6 +139,7 @@ public class TableRecordController {
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public String close(@PathVariable Long tableId, RedirectAttributes redirectAttributes) {
         int updated = jdbc.update("UPDATE service_tables SET status='CLOSED', closed_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='ACTIVE'", tableId);
+        if (updated == 1) audit.record("CLOSE", "SERVICE_TABLE", tableId, "status=CLOSED");
         redirectAttributes.addFlashAttribute("notice", updated == 1 ? "卓を閉じ、履歴として保存しました。" : "この卓はすでに閉じられているか、存在しません。");
         return "redirect:/service-records/" + tableId + "/record-view";
     }
@@ -144,6 +148,7 @@ public class TableRecordController {
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public String reopen(@PathVariable Long tableId, RedirectAttributes redirectAttributes) {
         int updated = jdbc.update("UPDATE service_tables SET status='ACTIVE', closed_at=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='CLOSED'", tableId);
+        if (updated == 1) audit.record("REOPEN", "SERVICE_TABLE", tableId, "status=ACTIVE");
         redirectAttributes.addFlashAttribute("notice", updated == 1 ? "卓を再開しました。" : "再開できる閉鎖済み卓がありません。");
         return "redirect:/service-records/" + tableId + "/record-view";
     }
@@ -152,6 +157,7 @@ public class TableRecordController {
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public String delete(@PathVariable Long tableId, RedirectAttributes redirectAttributes) {
         int updated = jdbc.update("UPDATE service_tables SET status='DELETED', updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='ACTIVE'", tableId);
+        if (updated == 1) audit.record("DELETE", "SERVICE_TABLE", tableId, "status=DELETED");
         redirectAttributes.addFlashAttribute("notice", updated == 1 ? "記録を削除しました。データは履歴として保持されています。" : "記録はすでに削除されています。");
         return "redirect:/sales-analysis";
     }
@@ -169,7 +175,7 @@ public class TableRecordController {
             ps.setObject(1, date);
             return ps;
         }, keys);
-        return keys.getKey().longValue();
+        return ((Number) keys.getKeyList().get(0).get("id")).longValue();
     }
 
     private LocalDate currentBusinessDate() {
@@ -187,7 +193,7 @@ public class TableRecordController {
             ps.setString(6, purpose); ps.setBigDecimal(7, budget); ps.setString(8, taste); ps.setString(9, memo); ps.setString(10, flow); ps.setString(11, memo);
             return ps;
         }, keys);
-        return keys.getKey().longValue();
+        return ((Number) keys.getKeyList().get(0).get("id")).longValue();
     }
 
     private Long insertProposal(Long tableId, Long wineId, BigDecimal price, String status, String talk, String reaction) {
