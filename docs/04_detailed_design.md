@@ -746,7 +746,7 @@ Entityは永続化データの表現に限定し、画面入力はRequest DTO、
 | `WineController` | ワイン一覧・詳細・登録・編集 |
 | `MyWineController` | マイワイン登録・価格変更・除外 |
 | `SearchController` | 条件、好み、状況、顧客別検索 |
-| `RecommendationController` | 総合推薦・推薦結果 |
+| `UnifiedRecommendationController` / `RecommendationApiController` | ワイン提案画面・推薦結果API |
 | `CustomerController` | 顧客一覧・登録・編集 |
 | `BusinessDayController` | 営業日・カレンダー |
 | `ServiceRecordController` | 接客記録登録・一覧・詳細・編集・削除。内部の卓単位データを扱う |

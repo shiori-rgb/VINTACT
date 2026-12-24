@@ -63,7 +63,6 @@
   const count = document.querySelector('#wine-results-count');
   const empty = document.querySelector('#wine-results-empty');
   const status = document.querySelector('#wine-results-status');
-  const recommendationMode = /*[[${hasRecommendationCriteria}]]*/ false;
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().trim();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const typeLabel = type => ({RED:'赤ワイン', WHITE:'白ワイン', ORANGE:'オレンジワイン', ROSE:'ロゼ', SPARKLING:'スパークリング'}[type] || type || 'ワイン');

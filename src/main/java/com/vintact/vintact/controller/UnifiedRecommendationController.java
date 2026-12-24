@@ -37,7 +37,6 @@ public class UnifiedRecommendationController {
         model.addAttribute("taste", taste);
         model.addAttribute("characteristic", characteristic);
         model.addAttribute("budget", budget);
-        model.addAttribute("hasRecommendationCriteria", false);
         model.addAttribute("hasCriteria", !normalize(mergedKeyword).isBlank());
         return "recommendations/unified";
     }
