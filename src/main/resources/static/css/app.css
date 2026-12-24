@@ -427,6 +427,14 @@ nav {
 .wine-results-status { min-height: 1.4em; margin: -8px 0 14px; color: var(--muted); font-size: 13px; }
 .recommendation-card h3 { margin: 15px 0 8px; font-size: 21px; font-weight: 500; color: var(--wine); }
 .wine-producer { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.popular-wines-page h1 { margin-bottom: 10px; }
+.popular-wine-list { display: grid; gap: 16px; max-width: 760px; margin-top: 32px; }
+.popular-wine-card { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 0 18px; }
+.popular-wine-card h2, .popular-wine-card p { grid-column: 2; }
+.popular-wine-card h2 { margin: 6px 0; }
+.popular-wine-card strong { grid-column: 3; grid-row: 1 / span 4; color: var(--wine); font-size: 18px; }
+.popular-wine-rank { grid-column: 1; grid-row: 1 / span 4; color: var(--accent-deep); font-family: system-ui, sans-serif; font-size: 14px; font-weight: 700; }
+@media(max-width:650px){ .popular-wine-card { grid-template-columns: 1fr auto; } .popular-wine-rank { grid-column: 1 / -1; grid-row: auto; } .popular-wine-card h2, .popular-wine-card p { grid-column: 1; } .popular-wine-card strong { grid-column: 2; grid-row: 2 / span 3; } }
 .success-message { color: #326e65; background: #e7f4f0; border: 1px solid #9bcfc4; padding: 14px 18px; margin: 20px 0; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }
