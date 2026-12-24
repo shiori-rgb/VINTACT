@@ -9,8 +9,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/recommendations")
@@ -32,33 +30,15 @@ public class UnifiedRecommendationController {
         List<Wine> all = service.search(null);
         String mergedKeyword = keyword != null && !keyword.isBlank() ? keyword
                 : (name != null && !name.isBlank() ? name : producer);
-        String normalizedType = normalize(type);
-        String normalizedCountry = normalize(country);
-        String normalizedTaste = normalize(taste);
-        String normalizedCharacteristic = normalize(characteristic);
-        boolean hasRecommendationCriteria = !normalizedType.isBlank() || !normalizedCountry.isBlank()
-                || !normalizedTaste.isBlank() || !normalizedCharacteristic.isBlank() || budget != null;
-
-        List<Wine> base = all.stream()
-                .filter(w -> normalizedType.isBlank() || normalizedType.equals(normalize(w.getWineType())))
-                .filter(w -> normalizedCountry.isBlank() || contains(w.getCountry(), normalizedCountry))
-                .filter(w -> normalizedTaste.isBlank() || contains(w.getSweetnessCategory(), normalizedTaste)
-                        || contains(w.getCharacteristics(), normalizedTaste))
-                .filter(w -> normalizedCharacteristic.isBlank() || contains(w.getCharacteristics(), normalizedCharacteristic))
-                .filter(w -> budget == null || (w.getReferencePrice() != null && w.getReferencePrice().intValue() <= budget))
-                .toList();
-
-        Set<Long> recommendationIds = base.stream().map(Wine::getId).collect(Collectors.toSet());
         model.addAttribute("allWines", all);
-        model.addAttribute("recommendationIds", recommendationIds);
         model.addAttribute("keyword", mergedKeyword == null ? "" : mergedKeyword);
         model.addAttribute("type", type);
         model.addAttribute("country", country);
         model.addAttribute("taste", taste);
         model.addAttribute("characteristic", characteristic);
         model.addAttribute("budget", budget);
-        model.addAttribute("hasRecommendationCriteria", hasRecommendationCriteria);
-        model.addAttribute("hasCriteria", hasRecommendationCriteria || !normalize(mergedKeyword).isBlank());
+        model.addAttribute("hasRecommendationCriteria", false);
+        model.addAttribute("hasCriteria", !normalize(mergedKeyword).isBlank());
         return "recommendations/unified";
     }
 

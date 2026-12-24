@@ -54,6 +54,31 @@ class VintactApplicationTests {
 
 	@Test
 	@WithMockUser(roles = "OWNER")
+	void unifiedRecommendationPageKeepsSearchStateInTheUrl() throws Exception {
+		mockMvc.perform(get("/recommendations")
+				.param("keyword", "URL Wine")
+				.param("type", "RED")
+				.param("budget", "5000"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("unified-search")))
+				.andExpect(content().string(containsString("URL Wine")))
+				.andExpect(content().string(containsString("wine-type")));
+	}
+
+	@Test
+	@WithMockUser(roles = "OWNER")
+	void recommendationApiFiltersByWineNameAndProducer() throws Exception {
+		jdbcTemplate.update("INSERT INTO wines(name,producer,wine_type,country,reference_price) VALUES('API Search Wine','Unique API Producer','RED','Japan',5000)");
+		jdbcTemplate.update("INSERT INTO wines(name,producer,wine_type,country,reference_price) VALUES('API Other Wine','Other Producer','WHITE','Japan',4000)");
+
+		mockMvc.perform(get("/api/recommendations").param("keyword", "Unique API Producer"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("API Search Wine")))
+				.andExpect(content().string(org.hamcrest.Matchers.not(containsString("API Other Wine"))));
+	}
+
+	@Test
+	@WithMockUser(roles = "OWNER")
 	void serviceRecordCanBeClosedAndClosedTableCannotReceiveOrder() throws Exception {
 		jdbcTemplate.update("INSERT INTO wines(name,producer,wine_type,country,reference_price) VALUES('Test Wine','Test Producer','RED','Japan',5000)");
 		Long wineId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM wines", Long.class);

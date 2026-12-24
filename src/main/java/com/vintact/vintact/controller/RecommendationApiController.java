@@ -1,0 +1,31 @@
+package com.vintact.vintact.controller;
+
+import com.vintact.vintact.domain.Wine;
+import com.vintact.vintact.domain.WineSearchCriteria;
+import com.vintact.vintact.service.WineRecommendationService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/recommendations")
+public class RecommendationApiController {
+    private final WineRecommendationService recommendations;
+
+    public RecommendationApiController(WineRecommendationService recommendations) {
+        this.recommendations = recommendations;
+    }
+
+    @GetMapping
+    public List<Wine> recommend(@RequestParam(required = false) String keyword,
+                                @RequestParam(required = false) String type,
+                                @RequestParam(required = false) String country,
+                                @RequestParam(required = false) String taste,
+                                @RequestParam(required = false) String characteristic,
+                                @RequestParam(required = false) Integer budget) {
+        return recommendations.recommend(WineSearchCriteria.of(keyword, type, country, taste, characteristic, budget));
+    }
+}

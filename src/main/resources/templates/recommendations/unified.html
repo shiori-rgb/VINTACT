@@ -32,6 +32,7 @@
 
   <section class="wine-results" aria-live="polite">
     <h2 id="wine-results-heading">ワイン一覧（全<span id="wine-results-count">0</span>件）</h2>
+    <p id="wine-results-status" class="wine-results-status" aria-live="polite"></p>
     <p id="wine-results-empty" class="empty" hidden>条件に合うワインが見つかりません。</p>
     <div id="wine-results-cards" class="cards">
       <a class="card recommendation-card" th:each="wine:${allWines}"
@@ -57,11 +58,44 @@
   const characteristic = document.querySelector('#wine-characteristic');
   const budget = document.querySelector('#wine-budget');
   const cards = [...document.querySelectorAll('#wine-results-cards .recommendation-card')];
+  const cardsContainer = document.querySelector('#wine-results-cards');
   const heading = document.querySelector('#wine-results-heading');
   const count = document.querySelector('#wine-results-count');
   const empty = document.querySelector('#wine-results-empty');
+  const status = document.querySelector('#wine-results-status');
   const recommendationMode = /*[[${hasRecommendationCriteria}]]*/ false;
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().trim();
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const typeLabel = type => ({RED:'赤ワイン', WHITE:'白ワイン', ORANGE:'オレンジワイン', ROSE:'ロゼ', SPARKLING:'スパークリング'}[type] || type || 'ワイン');
+  const typeClass = type => ({RED:'wine-type-red', WHITE:'wine-type-white', ORANGE:'wine-type-orange', ROSE:'wine-type-rose', SPARKLING:'wine-type-sparkling'}[type] || '');
+  const syncUrl = () => {
+    const params = new URLSearchParams();
+    const fields = { keyword: keyword.value, type: type.value, country: country.value, taste: taste.value, characteristic: characteristic.value, budget: budget.value };
+    Object.entries(fields).forEach(([key, value]) => { if (String(value || '').trim()) params.set(key, value.trim()); });
+    const url = `${window.location.pathname}${params.toString() ? '?' + params.toString() : ''}`;
+    window.history.replaceState({}, '', url);
+  };
+  const renderCards = wines => {
+    cardsContainer.innerHTML = wines.map(wine => `<a class="card recommendation-card ${typeClass(wine.wineType)}" href="/wines/${encodeURIComponent(wine.id)}"><span class="wine-type-label">${esc(typeLabel(wine.wineType))}</span><h3>${esc(wine.name)}</h3><p class="wine-producer">${esc(wine.producer)}</p><p>${esc(wine.characteristics || '特徴未登録')}</p><strong>${wine.referencePrice == null ? '価格未登録' : Number(wine.referencePrice).toLocaleString('ja-JP') + ' 円'}</strong></a>`).join('');
+  };
+  let requestTimer;
+  const fetchRecommendations = () => {
+    clearTimeout(requestTimer);
+    requestTimer = setTimeout(async () => {
+      syncUrl();
+      status.textContent = '検索中…';
+      const params = new URLSearchParams(window.location.search);
+      const response = await fetch(`/api/recommendations?${params.toString()}`, { headers: { Accept: 'application/json' } });
+      if (!response.ok) { status.textContent = '検索に失敗しました。もう一度お試しください。'; return; }
+      const wines = await response.json();
+      renderCards(wines);
+      const hasProposal = type.value || normalize(country.value) || taste.value || normalize(characteristic.value) || budget.value;
+      heading.textContent = `${hasProposal ? 'おすすめのワイン' : keyword.value ? '検索結果' : 'ワイン一覧'}（${wines.length}件）`;
+      empty.hidden = wines.length !== 0;
+      clearKeyword.hidden = !keyword.value;
+      status.textContent = '';
+    }, 120);
+  };
   const hasAnyCriteria = () => normalize(keyword.value) || type.value || normalize(country.value) || taste.value || normalize(characteristic.value) || budget.value;
   const update = () => {
     const q = normalize(keyword.value);
@@ -85,12 +119,16 @@
     empty.hidden = visible !== 0;
     clearKeyword.hidden = !keyword.value;
   };
-  [keyword, country, characteristic].forEach(input => input.addEventListener('input', update));
-  [type, taste, budget].forEach(input => input.addEventListener('change', update));
-  document.querySelector('#recommend-button').addEventListener('click', update);
-  document.querySelector('#clear-criteria').addEventListener('click', () => { [keyword, country, characteristic, budget].forEach(input => input.value = ''); [type, taste].forEach(input => input.value = ''); update(); });
-  clearKeyword.addEventListener('click', () => { keyword.value = ''; keyword.focus(); update(); });
-  update();
+  let composing = false;
+  keyword.addEventListener('compositionstart', () => composing = true);
+  keyword.addEventListener('compositionend', () => { composing = false; fetchRecommendations(); });
+  [country, characteristic].forEach(input => input.addEventListener('input', fetchRecommendations));
+  keyword.addEventListener('input', () => { if (!composing) fetchRecommendations(); });
+  [type, taste, budget].forEach(input => input.addEventListener('change', fetchRecommendations));
+  document.querySelector('#recommend-button').addEventListener('click', fetchRecommendations);
+  document.querySelector('#clear-criteria').addEventListener('click', () => { [keyword, country, characteristic, budget].forEach(input => input.value = ''); [type, taste].forEach(input => input.value = ''); fetchRecommendations(); });
+  clearKeyword.addEventListener('click', () => { keyword.value = ''; keyword.focus(); fetchRecommendations(); });
+  fetchRecommendations();
 })();
 </script>
 </body>

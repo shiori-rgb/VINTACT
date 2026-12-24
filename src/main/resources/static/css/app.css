@@ -414,6 +414,7 @@ nav {
 .recommendation-actions .secondary { border-color: var(--line); color: var(--muted); }
 .wine-results { margin-top: 38px; }
 .wine-results h2 { font-size: 19px; }
+.wine-results-status { min-height: 1.4em; margin: -8px 0 14px; color: var(--muted); font-size: 13px; }
 .recommendation-card h3 { margin: 15px 0 8px; font-size: 21px; font-weight: 500; color: var(--wine); }
 .wine-producer { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
 .success-message { color: #326e65; background: #e7f4f0; border: 1px solid #9bcfc4; padding: 14px 18px; margin: 20px 0; }
