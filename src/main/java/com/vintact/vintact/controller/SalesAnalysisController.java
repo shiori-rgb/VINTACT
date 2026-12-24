@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 
 @Controller
 public class SalesAnalysisController {
+    private static final ZoneId JAPAN = ZoneId.of("Asia/Tokyo");
     private final JdbcTemplate jdbc;
 
     public SalesAnalysisController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
@@ -27,7 +29,9 @@ public class SalesAnalysisController {
     @GetMapping("/sales-analysis")
     public String index(@RequestParam(required = false) LocalDate start,
                         @RequestParam(required = false) LocalDate end, Model model) {
-        LocalDate to = end == null ? LocalDate.now() : end;
+        boolean hasRequestedRange = start != null || end != null;
+        LocalDate today = LocalDate.now(JAPAN);
+        LocalDate to = end == null ? today : end;
         LocalDate from = start == null ? to.minusDays(6) : start;
         boolean invalidRange = from.isAfter(to);
         LocalDate displayStart = from;
@@ -36,6 +40,7 @@ public class SalesAnalysisController {
 
         long tableCount = number("SELECT COUNT(*) FROM service_tables st JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
         BigDecimal sales = money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
+        long orderCount = number("SELECT COUNT(*) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND o.status='CONFIRMED'", from, to);
         long proposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
         long purchasedProposalTables = number("SELECT COUNT(DISTINCT p.service_table_id) FROM wine_proposals p JOIN service_tables st ON st.id=p.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED' AND (p.result_type='PURCHASED' OR EXISTS (SELECT 1 FROM orders o WHERE o.proposal_id=p.id))", from, to);
         long orderTables = number("SELECT COUNT(DISTINCT o.service_table_id) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", from, to);
@@ -53,6 +58,8 @@ public class SalesAnalysisController {
         model.addAttribute("monthly", monthly(from, to));
         model.addAttribute("wineSummary", wineSummary(from, to));
         model.addAttribute("declineReasons", declineReasons(from, to));
+        model.addAttribute("noSalesMessage", hasRequestedRange && orderCount == 0);
+        model.addAttribute("previousMonthSummary", previousMonthSummary(today));
         LocalDate previousTo = from.minusDays(1);
         long periodDays = ChronoUnit.DAYS.between(from, to) + 1;
         LocalDate previousFrom = previousTo.minusDays(periodDays - 1);
@@ -132,9 +139,23 @@ public class SalesAnalysisController {
         return result;
     }
 
+    private Map<String, Object> previousMonthSummary(LocalDate today) {
+        LocalDate monthStart = today.minusMonths(1).withDayOfMonth(1);
+        LocalDate monthEnd = monthStart.withDayOfMonth(monthStart.lengthOfMonth());
+        long businessDays = number("SELECT COUNT(DISTINCT bd.business_date) FROM business_days bd JOIN service_tables st ON st.business_day_id=bd.id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", monthStart, monthEnd);
+        BigDecimal sales = money("SELECT COALESCE(SUM(o.final_amount),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id JOIN business_days bd ON bd.id=st.business_day_id WHERE bd.business_date BETWEEN ? AND ? AND st.status<>'DELETED'", monthStart, monthEnd);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("label", monthStart.getYear() + "年" + monthStart.getMonthValue() + "月");
+        result.put("businessDays", businessDays);
+        result.put("sales", sales);
+        result.put("average", businessDays == 0 ? BigDecimal.ZERO : sales.divide(BigDecimal.valueOf(businessDays), 0, RoundingMode.HALF_UP));
+        result.put("available", businessDays > 0);
+        return result;
+    }
+
     @GetMapping("/sales-analysis.csv")
     public ResponseEntity<byte[]> csv(@RequestParam(required = false) LocalDate start, @RequestParam(required = false) LocalDate end) {
-        LocalDate to = end == null ? LocalDate.now() : end;
+        LocalDate to = end == null ? LocalDate.now(JAPAN) : end;
         LocalDate from = start == null ? to.minusDays(6) : start;
         if (from.isAfter(to)) { LocalDate swap = from; from = to; to = swap; }
         StringBuilder csv = new StringBuilder("営業日,卓番号,予算,売上,差額\n");

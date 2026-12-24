@@ -23,7 +23,7 @@ import java.util.Set;
 
 @Configuration
 @EnableMethodSecurity
-@Profile("!demo & !test")
+@Profile("!demo & !public-demo & !test")
 public class DatabaseSecurityConfig {
     private static final Set<String> ROLES = Set.of("OWNER", "MANAGER", "STAFF");
 

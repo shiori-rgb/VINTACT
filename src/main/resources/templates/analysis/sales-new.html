@@ -4,10 +4,13 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main>
-  <div class="page-title"><div><p class="eyebrow">SALES REVIEW</p><h1>売上を分析</h1></div><a class="button secondary" th:href="@{/sales-analysis.csv(start=${start},end=${end})}">CSV出力</a></div>
+  <div class="page-title sales-page-title"><div><p class="eyebrow">SALES REVIEW</p><h1>売上を分析</h1></div><a class="button secondary" th:href="@{/sales-analysis.csv(start=${start},end=${end})}">CSV出力</a></div>
   <p class="error" th:if="${error}" th:text="${error}"></p>
   <p class="notice" th:if="${notice}" th:text="${notice}"></p>
+  <div class="previous-month-summary" th:if="${previousMonthSummary.available}"><span>前月実績（<strong th:text="${previousMonthSummary.label}"></strong>）</span><span>営業日数 <strong th:text="${previousMonthSummary.businessDays + '日'}"></strong></span><span>売上金額 <strong th:text="${'¥' + #numbers.formatInteger(previousMonthSummary.sales, 0, 'COMMA')}"></strong></span><span>1営業日あたり <strong th:text="${'¥' + #numbers.formatInteger(previousMonthSummary.average, 0, 'COMMA')}"></strong></span></div>
+  <p class="previous-month-empty" th:unless="${previousMonthSummary.available}">前月の実績データはありません</p>
   <form class="date-filter" method="get" action="/sales-analysis"><label>開始日<input type="date" name="start" th:value="${start}"></label><span>〜</span><label>終了日<input type="date" name="end" th:value="${end}"></label><button type="submit">集計する</button></form>
+  <p class="sales-empty-notice" th:if="${noSalesMessage}">指定した期間の売上はありません。</p>
   <section class="analysis-metrics"><article><span>ワイン売上</span><strong th:text="${'¥' + #numbers.formatInteger(metrics.sales, 0, 'COMMA')}"></strong></article><article><span>卓あたり売上</span><strong th:text="${'¥' + #numbers.formatInteger(metrics.average, 0, 'COMMA')}"></strong><small th:text="${metrics.tableCount + '卓で集計'}"></small></article><article><span>提案からの成約率</span><strong th:text="${metrics.conversion}"></strong></article><article><span>追加注文率</span><strong th:text="${metrics.additional}"></strong></article></section>
   <section class="panel comparison-panel"><h2>前期間との比較</h2><div><span>今回</span><strong th:text="${'¥' + #numbers.formatInteger(metrics.sales, 0, 'COMMA')}"></strong><span>前期間</span><strong th:text="${'¥' + #numbers.formatInteger(previous.sales, 0, 'COMMA')}"></strong><small th:text="${previous.from + ' 〜 ' + previous.to}"></small></div></section>
   <section class="panel"><h2>価格帯別の成約率</h2><div class="band-table"><div class="band-row band-head"><span>価格帯</span><span>成約率</span></div><div class="band-row" th:each="band:${bands}"><span th:text="${band.label}"></span><strong th:text="${band.rate}"></strong></div></div></section>

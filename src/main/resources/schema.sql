@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS business_days (
  id BIGINT AUTO_INCREMENT PRIMARY KEY, business_date DATE NOT NULL UNIQUE, note VARCHAR(500), created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS customers (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, management_name VARCHAR(100), management_code VARCHAR(50), knowledge_level VARCHAR(30), interest_level VARCHAR(30),
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, management_name VARCHAR(100), management_code VARCHAR(50), knowledge_level VARCHAR(30), interest_level VARCHAR(30), registered_guest_count SMALLINT,
  usual_price_min DECIMAL(12,0), usual_price_max DECIMAL(12,0), explicit_preferences TEXT, memo TEXT, is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

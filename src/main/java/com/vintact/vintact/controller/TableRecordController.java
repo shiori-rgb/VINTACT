@@ -176,7 +176,7 @@ public class TableRecordController {
             ps.setObject(1, date);
             return ps;
         }, keys);
-        return keys.getKey().longValue();
+        return generatedId(keys);
     }
 
     private LocalDate currentBusinessDate() {
@@ -194,7 +194,7 @@ public class TableRecordController {
             ps.setString(6, purpose); ps.setBigDecimal(7, budget); ps.setString(8, taste); ps.setString(9, memo); ps.setString(10, flow); ps.setString(11, memo);
             return ps;
         }, keys);
-        return keys.getKey().longValue();
+        return generatedId(keys);
     }
 
     private Long insertProposal(Long tableId, Long wineId, BigDecimal price, String status, String talk, String reaction) {
@@ -204,7 +204,7 @@ public class TableRecordController {
             ps.setLong(1, tableId); ps.setLong(2, wineId); ps.setBigDecimal(3, price); ps.setObject(4, LocalDateTime.now()); ps.setString(5, talk); ps.setString(6, reaction); ps.setString(7, status); ps.setString(8, reaction);
             return ps;
         }, keys);
-        return keys.getKey().longValue();
+        return generatedId(keys);
     }
 
     private void insertOrder(Long tableId, Long proposalId, Long wineId, BigDecimal price, int quantity, String timing) {
@@ -215,6 +215,13 @@ public class TableRecordController {
 
     private BigDecimal referencePrice(Long wineId) {
         return jdbc.queryForObject("SELECT reference_price FROM wines WHERE id=?", BigDecimal.class, wineId);
+    }
+
+    private static Long generatedId(KeyHolder keys) {
+        if (keys.getKeyList().isEmpty()) throw new IllegalStateException("Generated key was not returned");
+        Object value = keys.getKeyList().get(0).get("id");
+        if (!(value instanceof Number number)) throw new IllegalStateException("Generated id was not returned");
+        return number.longValue();
     }
 
     private static String value(List<String> values, int index) { return values != null && index < values.size() ? values.get(index) : null; }

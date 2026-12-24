@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Profile;
 import javax.sql.DataSource;
 
 @Configuration
-@Profile("!demo & !test")
+@Profile("!demo & !public-demo & !test")
 public class FlywayMigrationConfig {
     @Bean(initMethod = "migrate")
     Flyway flyway(

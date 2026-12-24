@@ -7,5 +7,12 @@ out
 
 .demo-data
 .env
+.env.*
+.aws
+*.pem
+*.key
+*.p12
+*.jks
+*.secret
 backups
 *.log
