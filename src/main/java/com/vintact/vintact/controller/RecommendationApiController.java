@@ -5,12 +5,14 @@ import com.vintact.vintact.domain.WineRecommendationItem;
 import com.vintact.vintact.domain.WineSearchCriteria;
 import com.vintact.vintact.domain.CustomerInsight;
 import com.vintact.vintact.domain.CustomerSearchResult;
+import com.vintact.vintact.domain.CustomerWineHistory;
 import com.vintact.vintact.service.CustomerInsightService;
 import com.vintact.vintact.service.WineRecommendationService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -32,6 +34,19 @@ public class RecommendationApiController {
 
     @GetMapping("/customers/{id}")
     public CustomerInsight customer(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        return customerInsights.insight(id);
+    }
+
+    @GetMapping("/customers/{id}/history")
+    public List<CustomerWineHistory> history(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        return customerInsights.history(id);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/customers/{id}/preferences")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public CustomerInsight updatePreferences(@org.springframework.web.bind.annotation.PathVariable Long id,
+                                             @RequestParam(required = false) String preferences) {
+        customerInsights.updatePreferences(id, preferences);
         return customerInsights.insight(id);
     }
 

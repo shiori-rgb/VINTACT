@@ -18,4 +18,5 @@ public interface CustomerMapper {
 
     @Update("UPDATE customers SET management_name=#{managementName},management_code=#{managementCode},knowledge_level=#{knowledgeLevel},interest_level=#{interestLevel},registered_guest_count=#{registeredGuestCount},usual_price_min=#{usualPriceMin},usual_price_max=#{usualPriceMax},explicit_preferences=#{explicitPreferences},memo=#{memo},updated_at=CURRENT_TIMESTAMP WHERE id=#{id}")
     int update(Customer customer);
+
 }

@@ -16,6 +16,19 @@
       <div><span class="current-customer-label">現在選択中</span><strong id="customer-profile-name"></strong><button type="button" id="clear-customer" class="text-button">選択を解除</button></div>
       <p id="customer-profile-note" class="muted"></p>
       <div id="customer-profile-tags" class="customer-profile-tags"></div>
+      <details class="customer-history">
+        <summary>過去の注文を見る</summary>
+        <div id="customer-history-list" class="customer-history-list"></div>
+      </details>
+      <details class="customer-preference-editor">
+        <summary>好みを修正</summary>
+        <form id="customer-preference-form">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <textarea id="customer-preferences" rows="3" placeholder="辛口、白ワイン、すっきり など"></textarea>
+          <button type="submit" class="button secondary">保存</button>
+          <span id="customer-preference-status" class="muted"></span>
+        </form>
+      </details>
     </div>
   </section>
 
@@ -80,6 +93,9 @@
   const customerProfileName = document.querySelector('#customer-profile-name');
   const customerProfileNote = document.querySelector('#customer-profile-note');
   const customerProfileTags = document.querySelector('#customer-profile-tags');
+  const customerHistoryList = document.querySelector('#customer-history-list');
+  const customerPreferences = document.querySelector('#customer-preferences');
+  const customerPreferenceStatus = document.querySelector('#customer-preference-status');
   let customerId = /*[[${customerId}]]*/ null;
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().trim();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -103,9 +119,13 @@
     if (!response.ok) return;
     const profile = await response.json();
     customerProfileName.textContent = profile.name;
+    customerPreferences.value = profile.explicitPreferences || '';
     customerProfileNote.textContent = profile.hasHistory ? '過去の注文履歴から好みを推定しています' : '注文履歴がないため、登録情報のみで提案します';
     customerProfileTags.innerHTML = (profile.tags || []).map(tag => `<span class="customer-profile-tag">${esc(tag)}</span>`).join('');
     customerProfile.hidden = false;
+    const historyResponse = await fetch(`/api/recommendations/customers/${encodeURIComponent(customerId)}/history`, { headers: { Accept: 'application/json' } });
+    const history = historyResponse.ok ? await historyResponse.json() : [];
+    customerHistoryList.innerHTML = history.length ? history.map(item => `<div class="customer-history-row"><span>${esc(item.orderedAt)}</span><strong>${esc(item.wineName)}</strong><span>${item.quantity}本</span></div>`).join('') : '<p class="muted">注文履歴はありません。</p>';
   };
   const selectCustomer = id => {
     customerId = id;
@@ -127,6 +147,21 @@
   document.querySelector('#clear-customer').addEventListener('click', () => {
     customerId = null;
     customerProfile.hidden = true;
+    fetchRecommendations();
+  });
+  document.querySelector('#customer-preference-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!customerId) return;
+    customerPreferenceStatus.textContent = '保存中…';
+    const csrf = document.querySelector('#customer-preference-form input[name="_csrf"]');
+    const response = await fetch(`/api/recommendations/customers/${encodeURIComponent(customerId)}/preferences`, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-TOKEN': csrf.value, Accept: 'application/json' },
+      body: new URLSearchParams({ preferences: customerPreferences.value })
+    });
+    if (!response.ok) { customerPreferenceStatus.textContent = '保存できませんでした。'; return; }
+    const profile = await response.json();
+    customerProfileTags.innerHTML = (profile.tags || []).map(tag => `<span class="customer-profile-tag">${esc(tag)}</span>`).join('');
+    customerPreferenceStatus.textContent = '保存しました。';
     fetchRecommendations();
   });
   const renderCards = wines => {

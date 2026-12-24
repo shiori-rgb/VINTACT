@@ -3,6 +3,7 @@ package com.vintact.vintact.service;
 import com.vintact.vintact.domain.Customer;
 import com.vintact.vintact.domain.CustomerInsight;
 import com.vintact.vintact.domain.CustomerSearchResult;
+import com.vintact.vintact.domain.CustomerWineHistory;
 import com.vintact.vintact.domain.Wine;
 import com.vintact.vintact.domain.WineRecommendationItem;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -58,7 +59,19 @@ public class CustomerInsightService {
                 + "JOIN wines w ON w.id=o.wine_id WHERE st.customer_id=? AND o.status='CONFIRMED' AND w.sweetness_category IS NOT NULL "
                 + "GROUP BY w.sweetness_category ORDER BY SUM(o.quantity) DESC LIMIT 1", customerId, "よく選ぶ味わい：", false);
         Long history = jdbc.queryForObject("SELECT COALESCE(SUM(o.quantity),0) FROM orders o JOIN service_tables st ON st.id=o.service_table_id WHERE st.customer_id=? AND o.status='CONFIRMED'", Long.class, customerId);
-        return new CustomerInsight(customer.getId(), customer.getManagementName(), customer.getManagementCode(), tags, history != null && history > 0);
+        return new CustomerInsight(customer.getId(), customer.getManagementName(), customer.getManagementCode(), customer.getExplicitPreferences(), tags, history != null && history > 0);
+    }
+
+    public List<CustomerWineHistory> history(Long customerId) {
+        return jdbc.query("SELECT w.name,o.ordered_at,o.quantity FROM orders o "
+                        + "JOIN service_tables st ON st.id=o.service_table_id JOIN wines w ON w.id=o.wine_id "
+                        + "WHERE st.customer_id=? AND o.status='CONFIRMED' ORDER BY o.ordered_at DESC LIMIT 5",
+                (rs, rowNum) -> new CustomerWineHistory(rs.getString("name"), rs.getTimestamp("ordered_at").toLocalDateTime().toLocalDate().toString(), rs.getInt("quantity")), customerId);
+    }
+
+    public boolean updatePreferences(Long customerId, String preferences) {
+        return customers.find(customerId) != null && jdbc.update("UPDATE customers SET explicit_preferences=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND is_deleted=FALSE",
+                preferences == null || preferences.isBlank() ? null : preferences.trim(), customerId) == 1;
     }
 
     public List<WineRecommendationItem> rank(Long customerId, List<Wine> wines) {
