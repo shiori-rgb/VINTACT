@@ -1,6 +1,7 @@
 package com.vintact.vintact.controller;
 
 import com.vintact.vintact.domain.Wine;
+import com.vintact.vintact.domain.WineRecommendationItem;
 import com.vintact.vintact.domain.WineSearchCriteria;
 import com.vintact.vintact.domain.CustomerInsight;
 import com.vintact.vintact.domain.CustomerSearchResult;
@@ -35,7 +36,7 @@ public class RecommendationApiController {
     }
 
     @GetMapping
-    public List<Wine> recommend(@RequestParam(required = false) String keyword,
+    public List<WineRecommendationItem> recommend(@RequestParam(required = false) String keyword,
                                 @RequestParam(required = false) String type,
                                 @RequestParam(required = false) String country,
                                 @RequestParam(required = false) String taste,

@@ -394,10 +394,12 @@ nav {
 .customer-search-result small { color: var(--muted); }
 .customer-profile { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
 .customer-profile > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.current-customer-label { color: var(--accent-deep); font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: .08em; font-weight: 700; }
 .customer-profile strong { color: var(--wine); font-size: 18px; }
 .customer-profile .muted { padding: 5px 0; font-size: 12px; }
 .customer-profile-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .customer-profile-tag { padding: 5px 9px; border: 1px solid var(--accent); color: var(--wine); font-size: 12px; }
+.recommendation-reason { margin: 8px 0; color: var(--wine); font-size: 12px; }
 .text-button { padding: 4px 0; border: 0; background: transparent; color: var(--muted); box-shadow: none; font-size: 12px; }
 .text-button:hover { color: var(--wine); background: transparent; transform: none; }
 .wine-search-panel { margin: 0 0 28px; }

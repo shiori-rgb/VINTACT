@@ -4,6 +4,7 @@ import com.vintact.vintact.domain.Customer;
 import com.vintact.vintact.domain.CustomerInsight;
 import com.vintact.vintact.domain.CustomerSearchResult;
 import com.vintact.vintact.domain.Wine;
+import com.vintact.vintact.domain.WineRecommendationItem;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +13,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class CustomerInsightService {
@@ -58,15 +61,42 @@ public class CustomerInsightService {
         return new CustomerInsight(customer.getId(), customer.getManagementName(), customer.getManagementCode(), tags, history != null && history > 0);
     }
 
-    public List<Wine> rank(Long customerId, List<Wine> wines) {
-        if (customerId == null || wines.isEmpty()) return wines;
-        Map<Long, Long> counts = new HashMap<>();
+    public List<WineRecommendationItem> rank(Long customerId, List<Wine> wines) {
+        if (customerId == null || wines.isEmpty()) return wines.stream().map(wine -> WineRecommendationItem.from(wine, null)).toList();
+        Map<Long, Double> scores = new HashMap<>();
+        Map<Long, Long> totalCounts = new HashMap<>();
+        Map<Long, Long> recentCounts = new HashMap<>();
         jdbc.query("SELECT o.wine_id,SUM(o.quantity) AS quantity FROM orders o JOIN service_tables st ON st.id=o.service_table_id "
                         + "WHERE st.customer_id=? AND o.status='CONFIRMED' GROUP BY o.wine_id", rs -> {
-                    while (rs.next()) counts.put(rs.getLong("wine_id"), rs.getLong("quantity"));
+                    while (rs.next()) {
+                        long wineId = rs.getLong("wine_id");
+                        long quantity = rs.getLong("quantity");
+                        scores.put(wineId, (double) quantity);
+                        totalCounts.put(wineId, quantity);
+                    }
                 }, customerId);
-        return wines.stream().sorted(Comparator.comparing((Wine w) -> counts.getOrDefault(w.getId(), 0L)).reversed()
-                .thenComparing(Wine::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))).toList();
+        jdbc.query("SELECT o.wine_id,o.quantity,o.ordered_at FROM orders o JOIN service_tables st ON st.id=o.service_table_id "
+                        + "WHERE st.customer_id=? AND o.status='CONFIRMED'", rs -> {
+                    while (rs.next()) {
+                        long wineId = rs.getLong("wine_id");
+                        long quantity = rs.getLong("quantity");
+                        long days = Math.max(0, ChronoUnit.DAYS.between(rs.getTimestamp("ordered_at").toInstant(), Instant.now()));
+                        double weight = days <= 90 ? 3.0 : days <= 365 ? 2.0 : 1.0;
+                        scores.merge(wineId, quantity * weight, Double::sum);
+                        totalCounts.merge(wineId, quantity, Long::sum);
+                        if (days <= 90) recentCounts.merge(wineId, quantity, Long::sum);
+                    }
+                }, customerId);
+        return wines.stream()
+                .sorted(Comparator.comparing((Wine w) -> scores.getOrDefault(w.getId(), 0.0)).reversed()
+                        .thenComparing(Wine::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .map(wine -> {
+                    long recent = recentCounts.getOrDefault(wine.getId(), 0L);
+                    long total = totalCounts.getOrDefault(wine.getId(), 0L);
+                    String reason = recent > 0 ? "過去90日以内に" + recent + "本注文"
+                            : total > 0 ? "過去に" + total + "本注文" : null;
+                    return WineRecommendationItem.from(wine, reason);
+                }).toList();
     }
 
     private void addTopTag(List<String> tags, String sql, Long customerId, String prefix, boolean translateType) {

@@ -13,7 +13,7 @@
     </label>
     <div id="customer-search-results" class="customer-search-results" hidden></div>
     <div id="customer-profile" class="customer-profile" hidden>
-      <div><strong id="customer-profile-name"></strong><button type="button" id="clear-customer" class="text-button">選択を解除</button></div>
+      <div><span class="current-customer-label">現在選択中</span><strong id="customer-profile-name"></strong><button type="button" id="clear-customer" class="text-button">選択を解除</button></div>
       <p id="customer-profile-note" class="muted"></p>
       <div id="customer-profile-tags" class="customer-profile-tags"></div>
     </div>
@@ -37,7 +37,6 @@
       <label>予算上限<input id="wine-budget" type="number" min="0" step="1000" th:value="${budget}" placeholder="円"></label>
     </div>
     <div class="recommendation-actions">
-      <button type="button" id="recommend-button">提案する</button>
       <button type="button" class="button secondary" id="clear-criteria">条件をクリア</button>
     </div>
   </section>
@@ -131,7 +130,7 @@
     fetchRecommendations();
   });
   const renderCards = wines => {
-    cardsContainer.innerHTML = wines.map(wine => `<a class="card recommendation-card ${typeClass(wine.wineType)}" href="/wines/${encodeURIComponent(wine.id)}"><span class="wine-type-label">${esc(typeLabel(wine.wineType))}</span><h3>${esc(wine.name)}</h3><p class="wine-producer">${esc(wine.producer)}</p><p>${esc(wine.characteristics || '特徴未登録')}</p><strong>${wine.referencePrice == null ? '価格未登録' : Number(wine.referencePrice).toLocaleString('ja-JP') + ' 円'}</strong></a>`).join('');
+    cardsContainer.innerHTML = wines.map(wine => `<a class="card recommendation-card ${typeClass(wine.wineType)}" href="/wines/${encodeURIComponent(wine.id)}"><span class="wine-type-label">${esc(typeLabel(wine.wineType))}</span><h3>${esc(wine.name)}</h3><p class="wine-producer">${esc(wine.producer)}</p>${wine.recommendationReason ? `<p class="recommendation-reason">${esc(wine.recommendationReason)}</p>` : ''}<p>${esc(wine.characteristics || '特徴未登録')}</p><strong>${wine.referencePrice == null ? '価格未登録' : Number(wine.referencePrice).toLocaleString('ja-JP') + ' 円'}</strong></a>`).join('');
   };
   let requestTimer;
   const fetchRecommendations = () => {
@@ -180,7 +179,6 @@
   [country, characteristic].forEach(input => input.addEventListener('input', fetchRecommendations));
   keyword.addEventListener('input', () => { if (!composing) fetchRecommendations(); });
   [type, taste, budget].forEach(input => input.addEventListener('change', fetchRecommendations));
-  document.querySelector('#recommend-button').addEventListener('click', fetchRecommendations);
   document.querySelector('#clear-criteria').addEventListener('click', () => { [keyword, country, characteristic, budget].forEach(input => input.value = ''); [type, taste].forEach(input => input.value = ''); fetchRecommendations(); });
   clearKeyword.addEventListener('click', () => { keyword.value = ''; keyword.focus(); fetchRecommendations(); });
   fetchRecommendations();
