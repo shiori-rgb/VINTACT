@@ -7,6 +7,18 @@
   <p class="eyebrow">PROPOSAL</p>
   <h1>ワインを提案</h1>
 
+  <section class="customer-context" aria-label="お客様検索">
+    <label class="customer-search-label">お客様を選択
+      <input id="customer-keyword" type="search" placeholder="お客様名・管理コードで検索" autocomplete="off">
+    </label>
+    <div id="customer-search-results" class="customer-search-results" hidden></div>
+    <div id="customer-profile" class="customer-profile" hidden>
+      <div><strong id="customer-profile-name"></strong><button type="button" id="clear-customer" class="text-button">選択を解除</button></div>
+      <p id="customer-profile-note" class="muted"></p>
+      <div id="customer-profile-tags" class="customer-profile-tags"></div>
+    </div>
+  </section>
+
   <section class="wine-search-panel" aria-label="ワイン検索">
     <div class="unified-search">
       <span class="wine-search-icon" aria-hidden="true"></span>
@@ -63,17 +75,61 @@
   const count = document.querySelector('#wine-results-count');
   const empty = document.querySelector('#wine-results-empty');
   const status = document.querySelector('#wine-results-status');
+  const customerKeyword = document.querySelector('#customer-keyword');
+  const customerResults = document.querySelector('#customer-search-results');
+  const customerProfile = document.querySelector('#customer-profile');
+  const customerProfileName = document.querySelector('#customer-profile-name');
+  const customerProfileNote = document.querySelector('#customer-profile-note');
+  const customerProfileTags = document.querySelector('#customer-profile-tags');
+  let customerId = /*[[${customerId}]]*/ null;
   const normalize = value => String(value || '').normalize('NFKC').toLowerCase().trim();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const typeLabel = type => ({RED:'赤ワイン', WHITE:'白ワイン', ORANGE:'オレンジワイン', ROSE:'ロゼ', SPARKLING:'スパークリング'}[type] || type || 'ワイン');
   const typeClass = type => ({RED:'wine-type-red', WHITE:'wine-type-white', ORANGE:'wine-type-orange', ROSE:'wine-type-rose', SPARKLING:'wine-type-sparkling'}[type] || '');
   const syncUrl = () => {
     const params = new URLSearchParams();
-    const fields = { keyword: keyword.value, type: type.value, country: country.value, taste: taste.value, characteristic: characteristic.value, budget: budget.value };
+    const fields = { keyword: keyword.value, type: type.value, country: country.value, taste: taste.value, characteristic: characteristic.value, budget: budget.value, customerId: customerId || '' };
     Object.entries(fields).forEach(([key, value]) => { if (String(value || '').trim()) params.set(key, value.trim()); });
     const url = `${window.location.pathname}${params.toString() ? '?' + params.toString() : ''}`;
     window.history.replaceState({}, '', url);
   };
+  const renderCustomerResults = customers => {
+    customerResults.innerHTML = customers.map(customer => `<button type="button" class="customer-search-result" data-customer-id="${esc(customer.id)}"><strong>${esc(customer.name)}</strong><small>${esc(customer.code || '')}</small></button>`).join('');
+    customerResults.hidden = customers.length === 0;
+    customerResults.querySelectorAll('[data-customer-id]').forEach(button => button.addEventListener('click', () => selectCustomer(button.dataset.customerId)));
+  };
+  const loadCustomerProfile = async () => {
+    if (!customerId) { customerProfile.hidden = true; return; }
+    const response = await fetch(`/api/recommendations/customers/${encodeURIComponent(customerId)}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return;
+    const profile = await response.json();
+    customerProfileName.textContent = profile.name;
+    customerProfileNote.textContent = profile.hasHistory ? '過去の注文履歴から好みを推定しています' : '注文履歴がないため、登録情報のみで提案します';
+    customerProfileTags.innerHTML = (profile.tags || []).map(tag => `<span class="customer-profile-tag">${esc(tag)}</span>`).join('');
+    customerProfile.hidden = false;
+  };
+  const selectCustomer = id => {
+    customerId = id;
+    customerKeyword.value = '';
+    customerResults.hidden = true;
+    loadCustomerProfile();
+    fetchRecommendations();
+  };
+  let customerSearchTimer;
+  customerKeyword.addEventListener('input', () => {
+    clearTimeout(customerSearchTimer);
+    customerSearchTimer = setTimeout(async () => {
+      const q = customerKeyword.value.trim();
+      if (!q) { customerResults.hidden = true; return; }
+      const response = await fetch(`/api/recommendations/customers?keyword=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+      if (response.ok) renderCustomerResults(await response.json());
+    }, 150);
+  });
+  document.querySelector('#clear-customer').addEventListener('click', () => {
+    customerId = null;
+    customerProfile.hidden = true;
+    fetchRecommendations();
+  });
   const renderCards = wines => {
     cardsContainer.innerHTML = wines.map(wine => `<a class="card recommendation-card ${typeClass(wine.wineType)}" href="/wines/${encodeURIComponent(wine.id)}"><span class="wine-type-label">${esc(typeLabel(wine.wineType))}</span><h3>${esc(wine.name)}</h3><p class="wine-producer">${esc(wine.producer)}</p><p>${esc(wine.characteristics || '特徴未登録')}</p><strong>${wine.referencePrice == null ? '価格未登録' : Number(wine.referencePrice).toLocaleString('ja-JP') + ' 円'}</strong></a>`).join('');
   };
@@ -128,6 +184,7 @@
   document.querySelector('#clear-criteria').addEventListener('click', () => { [keyword, country, characteristic, budget].forEach(input => input.value = ''); [type, taste].forEach(input => input.value = ''); fetchRecommendations(); });
   clearKeyword.addEventListener('click', () => { keyword.value = ''; keyword.focus(); fetchRecommendations(); });
   fetchRecommendations();
+  if (customerId) loadCustomerProfile();
 })();
 </script>
 </body>

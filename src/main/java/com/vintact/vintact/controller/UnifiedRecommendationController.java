@@ -26,6 +26,7 @@ public class UnifiedRecommendationController {
                             @RequestParam(required = false) String taste,
                             @RequestParam(required = false) String characteristic,
                             @RequestParam(required = false) Integer budget,
+                            @RequestParam(required = false) Long customerId,
                             Model model) {
         List<Wine> all = service.search(null);
         String mergedKeyword = keyword != null && !keyword.isBlank() ? keyword
@@ -37,6 +38,7 @@ public class UnifiedRecommendationController {
         model.addAttribute("taste", taste);
         model.addAttribute("characteristic", characteristic);
         model.addAttribute("budget", budget);
+        model.addAttribute("customerId", customerId);
         model.addAttribute("hasCriteria", !normalize(mergedKeyword).isBlank());
         return "recommendations/unified";
     }

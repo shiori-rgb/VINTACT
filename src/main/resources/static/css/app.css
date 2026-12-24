@@ -386,6 +386,20 @@ nav {
 .wine-type-label { display: inline-block; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .empty-state { margin-top: 1em; }
 .unified-recommendations h1 { margin-bottom: 22px; }
+.customer-context { position: relative; margin: 0 0 24px; padding: 18px 20px; border: 1px solid var(--line); background: rgba(255,253,249,.72); }
+.customer-search-label { max-width: 520px; }
+.customer-search-results { position: absolute; top: 86px; left: 20px; z-index: 3; width: min(520px, calc(100% - 40px)); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.customer-search-result { display: flex; justify-content: space-between; width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); box-shadow: none; text-align: left; }
+.customer-search-result:hover { background: #f5eee3; color: var(--wine); transform: none; }
+.customer-search-result small { color: var(--muted); }
+.customer-profile { margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--line); }
+.customer-profile > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.customer-profile strong { color: var(--wine); font-size: 18px; }
+.customer-profile .muted { padding: 5px 0; font-size: 12px; }
+.customer-profile-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.customer-profile-tag { padding: 5px 9px; border: 1px solid var(--accent); color: var(--wine); font-size: 12px; }
+.text-button { padding: 4px 0; border: 0; background: transparent; color: var(--muted); box-shadow: none; font-size: 12px; }
+.text-button:hover { color: var(--wine); background: transparent; transform: none; }
 .wine-search-panel { margin: 0 0 28px; }
 .unified-search { display: flex; align-items: center; width: 100%; min-height: 58px; border: 1px solid var(--wine); background: var(--surface); box-shadow: var(--shadow); }
 .unified-search:focus-within { border-color: var(--accent-deep); box-shadow: 0 0 0 3px rgba(185,154,93,.16); }

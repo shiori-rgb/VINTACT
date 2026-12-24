@@ -79,6 +79,17 @@ class VintactApplicationTests {
 
 	@Test
 	@WithMockUser(roles = "OWNER")
+	void customerSearchApiFindsCustomersByNameOrManagementCode() throws Exception {
+		jdbcTemplate.update("INSERT INTO customers(management_name,management_code) VALUES('Customer Search Test','CST-001')");
+
+		mockMvc.perform(get("/api/recommendations/customers").param("keyword", "CST-001"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Customer Search Test")))
+				.andExpect(content().string(containsString("CST-001")));
+	}
+
+	@Test
+	@WithMockUser(roles = "OWNER")
 	void serviceRecordCanBeClosedAndClosedTableCannotReceiveOrder() throws Exception {
 		jdbcTemplate.update("INSERT INTO wines(name,producer,wine_type,country,reference_price) VALUES('Test Wine','Test Producer','RED','Japan',5000)");
 		Long wineId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM wines", Long.class);
