@@ -176,7 +176,7 @@ public class TableRecordController {
             ps.setObject(1, date);
             return ps;
         }, keys);
-        return ((Number) keys.getKeyList().get(0).get("id")).longValue();
+        return keys.getKey().longValue();
     }
 
     private LocalDate currentBusinessDate() {
@@ -194,7 +194,7 @@ public class TableRecordController {
             ps.setString(6, purpose); ps.setBigDecimal(7, budget); ps.setString(8, taste); ps.setString(9, memo); ps.setString(10, flow); ps.setString(11, memo);
             return ps;
         }, keys);
-        return ((Number) keys.getKeyList().get(0).get("id")).longValue();
+        return keys.getKey().longValue();
     }
 
     private Long insertProposal(Long tableId, Long wineId, BigDecimal price, String status, String talk, String reaction) {
