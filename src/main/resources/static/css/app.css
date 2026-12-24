@@ -492,3 +492,106 @@ label:has(input[name="proposalActualPrice"]) { display: none; }
 @media(min-width:651px) and (max-width:900px){ .criteria-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .detail h1 { font-size: 26px; }
 .talk-primary { font-size: clamp(12px, 1.5vw, 16px); }
+
+/* Responsive layout: desktop rules above remain unchanged. */
+.nav-toggle { display: none; }
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  main { padding: 48px 24px; }
+  .cards, .customer-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .criteria-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .record-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis-row span:last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 767px) {
+  html, body { min-width: 0; }
+  body { overflow-x: clip; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; }
+  header .brand { margin-right: auto; }
+  .nav-toggle { display: inline-flex; flex: 0 0 44px; width: 44px; height: 44px; padding: 9px; flex-direction: column; justify-content: center; gap: 5px; background: transparent; color: var(--wine); border: 1px solid var(--line); box-shadow: none; }
+  .nav-toggle span { display: block; width: 24px; height: 2px; margin: 0 auto; background: currentColor; }
+  .nav-toggle:hover { background: #f5eee3; color: var(--wine); transform: none; }
+  header nav { display: none; width: 100%; flex-direction: column; gap: 0; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+  header nav.is-open { display: flex; }
+  header nav a { display: flex; align-items: center; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  main { width: 100%; max-width: none; margin: 0; padding: 36px 16px; }
+  .hero { max-width: none; padding: 40px 0 30px; }
+  .hero h1 { white-space: normal; word-break: normal; font-size: clamp(34px, 10vw, 48px); }
+  .hero p, .lead { font-size: 16px; line-height: 1.8; }
+  .actions, .recommendation-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+  .actions .button, .actions button, .recommendation-actions .button, .recommendation-actions button { width: 100%; min-height: 44px; text-align: center; }
+  .page-title, .page-heading { align-items: stretch; flex-direction: column; gap: 14px; }
+  .page-title h1, .page-heading h1 { font-size: 34px; line-height: 1.25; }
+  .page-title > .button, .page-heading > .button { align-self: stretch; text-align: center; }
+  .form, .external-lookup, .detail, .panel, .calendar-panel, .recommendation-criteria { width: 100%; max-width: none; padding: 18px; }
+  .form { gap: 16px; }
+  label { font-size: 14px; }
+  input, select, textarea { width: 100%; min-height: 44px; font-size: 16px; }
+  textarea { min-height: 110px; }
+  .button, button { min-height: 44px; padding: 10px 16px; }
+  .cards, .customer-card-grid, .table-board-grid { grid-template-columns: 1fr; gap: 14px; }
+  .card, .customer-card, .table-board { min-width: 0; padding: 20px; }
+  .card h2, .customer-card h2 { overflow-wrap: anywhere; }
+  .record-grid, .entry-grid, .record-summary, .criteria-grid, .analysis-metrics { grid-template-columns: 1fr; gap: 14px; }
+  .section-line { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .section-line button { width: 100%; margin-top: 0; }
+  .entry-card { padding: 14px; }
+  .entry-grid { display: grid; }
+  .entry-card > label { margin-top: 10px; }
+  .result-field > div { flex-wrap: wrap; }
+  .result-button { flex: 1 1 120px; }
+  .total-panel { align-items: center; gap: 10px; }
+  .total-panel strong { margin-right: 10px; font-size: 21px; }
+  .analysis-row { grid-template-columns: 1fr; gap: 7px; padding: 15px; }
+  .analysis-row span:last-child { grid-column: auto; }
+  .comparison-panel > div { align-items: flex-start; gap: 8px 12px; }
+  .comparison-panel strong { font-size: 20px; margin-right: 8px; }
+  .simple-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .simple-row span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .simple-row strong { grid-column: 1 / -1; justify-self: start; }
+  .simple-head span:nth-child(3) { grid-column: 1 / -1; }
+  .sales-bar { grid-column: 1 / -1; width: 100% !important; }
+  .date-filter { align-items: stretch; flex-direction: column; gap: 10px; }
+  .date-filter label { min-width: 0; }
+  .sales-page-title > .button { align-self: stretch; margin-left: 0; }
+  .previous-month-summary { align-items: flex-start; margin-bottom: 20px; }
+  .previous-month-summary > span { margin: 4px 0; padding: 0 10px; }
+  .previous-month-summary > span:first-child { padding-left: 0; }
+  .customer-search-form { flex-direction: column; }
+  .customer-search-row, .customer-history-row { grid-template-columns: 1fr; gap: 8px; }
+  .customer-search-results { top: 92px; left: 12px; width: calc(100% - 24px); }
+  .customer-profile > div:first-child { align-items: flex-start; flex-wrap: wrap; }
+  .customer-preference-editor form { align-items: stretch; flex-direction: column; }
+  .unified-search { min-height: 52px; }
+  .unified-search input { min-width: 0; }
+  .recommendation-criteria { padding: 18px; }
+  .recommendation-criteria h2, .wine-results h2 { font-size: 20px; line-height: 1.4; }
+  .wine-search-label { min-width: 0; }
+  .popular-wine-card { grid-template-columns: 1fr auto; }
+  .popular-wine-card h2, .popular-wine-card p { grid-column: 1; }
+  .popular-wine-card strong { grid-column: 2; grid-row: 2 / span 3; }
+  .calendar-panel { padding: 8px; }
+  .calendar-heading { grid-template-columns: 1fr; gap: 10px; }
+  .calendar-heading h2 { order: -1; font-size: 22px; }
+  .calendar-heading .button { width: 100%; text-align: center; }
+  .calendar-weekdays { gap: 2px; font-size: 11px; }
+  .calendar-grid { gap: 2px; }
+  .calendar-day { min-height: 44px; padding: 6px 4px; font-size: 13px; }
+  .calendar-day.has-records::after, .calendar-day.wine-recorded::after { right: 4px; bottom: 4px; width: 6px; height: 6px; }
+  .calendar-screen-nav { margin-bottom: 14px; }
+  .detail h1 { font-size: 26px; overflow-wrap: anywhere; }
+  .detail dl, .record-dl { grid-template-columns: 1fr; }
+  .detail dt, .record-dl dt { padding: 12px 0 4px; border-bottom: 0; }
+  .detail dd, .record-dl dd { padding: 4px 0 12px; }
+  .talk-section { margin: 20px 0; padding: 16px; }
+  .talk-primary { font-size: 16px; line-height: 1.8; overflow-wrap: anywhere; }
+  .talk-edit-row { grid-template-columns: 1fr; }
+  .talk-edit-row button { width: 100%; }
+  .record-item { grid-template-columns: 1fr; }
+  .record-item b { justify-self: start; }
+}
