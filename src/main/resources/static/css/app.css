@@ -398,6 +398,24 @@ nav {
 .recommendation-card.wine-type-orange { border-color: #c98b3c; box-shadow: 0 8px 20px rgba(201,139,60,.12); }
 .wine-type-label { display: inline-block; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .empty-state { margin-top: 1em; }
+.unified-recommendations h1 { margin-bottom: 22px; }
+.wine-search-panel { margin: 0 0 28px; }
+.unified-search { display: flex; align-items: center; width: 100%; min-height: 58px; border: 1px solid var(--wine); background: var(--surface); box-shadow: var(--shadow); }
+.unified-search:focus-within { border-color: var(--accent-deep); box-shadow: 0 0 0 3px rgba(185,154,93,.16); }
+.unified-search .wine-search-icon { margin-left: 18px; }
+.unified-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 15px 16px; outline: 0; }
+.unified-search button { width: 46px; padding: 0; border: 0; background: transparent; color: var(--wine); box-shadow: none; font-size: 24px; }
+.recommendation-criteria { padding: 28px; border: 1px solid var(--line); background: rgba(255,253,249,.72); }
+.recommendation-criteria h2, .wine-results h2 { margin: 0 0 20px; color: var(--wine); font-size: 22px; font-weight: 500; }
+.criteria-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.criteria-grid label { min-width: 0; }
+.criteria-grid input, .criteria-grid select { width: 100%; }
+.recommendation-actions { justify-content: flex-start; margin-top: 24px; }
+.recommendation-actions .secondary { border-color: var(--line); color: var(--muted); }
+.wine-results { margin-top: 38px; }
+.wine-results h2 { font-size: 19px; }
+.recommendation-card h3 { margin: 15px 0 8px; font-size: 21px; font-weight: 500; color: var(--wine); }
+.wine-producer { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
 .success-message { color: #326e65; background: #e7f4f0; border: 1px solid #9bcfc4; padding: 14px 18px; margin: 20px 0; }
 .frequent-panel { background: #fff8ed; }
 .wine-search-label { min-width: 250px; }
@@ -432,4 +450,7 @@ label:has(input[name="proposalActualPrice"]) { display: none; }
   .record-summary div:last-child { border-bottom: 0; }
   .recommendation-actions { align-items: stretch; flex-direction: column; gap: 12px; }
   .recommendation-actions > button, .wine-name-search { width: 100%; flex-basis: auto; }
+  .recommendation-criteria { padding: 20px; }
+  .criteria-grid { grid-template-columns: 1fr; }
 }
+@media(min-width:651px) and (max-width:900px){ .criteria-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

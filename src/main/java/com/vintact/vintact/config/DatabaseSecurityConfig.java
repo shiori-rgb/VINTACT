@@ -92,7 +92,6 @@ public class DatabaseSecurityConfig {
             if (!ROLES.contains(normalizedRole)) {
                 throw new IllegalStateException("VINTACT_APP_ROLE must be OWNER, MANAGER, or STAFF");
             }
-            String hash = encoder.encode(password);
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM app_users WHERE username=?", Integer.class, username);
             if (count == null || count == 0) {
                 if (password.isBlank()) throw new IllegalStateException("VINTACT_APP_PASSWORD must be configured for the first user");

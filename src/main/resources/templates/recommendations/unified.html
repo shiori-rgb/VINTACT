@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ワインを提案')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="recommendations-page unified-recommendations">
+  <p class="eyebrow">PROPOSAL</p>
+  <h1>ワインを提案</h1>
+
+  <section class="wine-search-panel" aria-label="ワイン検索">
+    <div class="unified-search">
+      <span class="wine-search-icon" aria-hidden="true"></span>
+      <input id="wine-keyword" type="search" th:value="${keyword}" placeholder="ワイン名・生産者名で検索" autocomplete="off">
+      <button type="button" id="clear-wine-keyword" aria-label="検索条件をクリア" hidden>×</button>
+    </div>
+  </section>
+
+  <section class="recommendation-criteria">
+    <h2>条件からおすすめを探す</h2>
+    <div class="criteria-grid">
+      <label>ワインの種類<select id="wine-type"><option value="">すべて</option><option value="RED" th:selected="${type == 'RED'}">赤ワイン</option><option value="WHITE" th:selected="${type == 'WHITE'}">白ワイン</option><option value="ORANGE" th:selected="${type == 'ORANGE'}">オレンジワイン</option><option value="ROSE" th:selected="${type == 'ROSE'}">ロゼ</option><option value="SPARKLING" th:selected="${type == 'SPARKLING'}">スパークリング</option></select></label>
+      <label>国<input id="wine-country" th:value="${country}" placeholder="例：フランス"></label>
+      <label>味わい<select id="wine-taste"><option value="">すべて</option><option value="甘口" th:selected="${taste == '甘口'}">甘口</option><option value="やや甘口" th:selected="${taste == 'やや甘口'}">やや甘口</option><option value="やや辛口" th:selected="${taste == 'やや辛口'}">やや辛口</option><option value="辛口" th:selected="${taste == '辛口'}">辛口</option></select></label>
+      <label>特徴<input id="wine-characteristic" th:value="${characteristic}" placeholder="例：すっきり、果実味"></label>
+      <label>予算上限<input id="wine-budget" type="number" min="0" step="1000" th:value="${budget}" placeholder="円"></label>
+    </div>
+    <div class="recommendation-actions">
+      <button type="button" id="recommend-button">提案する</button>
+      <button type="button" class="button secondary" id="clear-criteria">条件をクリア</button>
+    </div>
+  </section>
+
+  <section class="wine-results" aria-live="polite">
+    <h2 id="wine-results-heading">ワイン一覧（全<span id="wine-results-count">0</span>件）</h2>
+    <p id="wine-results-empty" class="empty" hidden>条件に合うワインが見つかりません。</p>
+    <div id="wine-results-cards" class="cards">
+      <a class="card recommendation-card" th:each="wine:${allWines}"
+         th:attr="data-wine-name=${wine.name},data-wine-producer=${wine.producer},data-wine-type=${wine.wineType},data-wine-country=${wine.country},data-wine-taste=${wine.sweetnessCategory},data-wine-characteristics=${wine.characteristics},data-wine-price=${wine.referencePrice}"
+         th:classappend="${wine.wineType == 'RED' ? ' wine-type-red' : wine.wineType == 'WHITE' ? ' wine-type-white' : wine.wineType == 'ORANGE' ? ' wine-type-orange' : wine.wineType == 'ROSE' ? ' wine-type-rose' : wine.wineType == 'SPARKLING' ? ' wine-type-sparkling' : ''}"
+         th:href="@{/wines/{id}(id=${wine.id})}">
+        <span class="wine-type-label" th:text="${wine.wineType == 'RED' ? '赤ワイン' : wine.wineType == 'WHITE' ? '白ワイン' : wine.wineType == 'ORANGE' ? 'オレンジワイン' : wine.wineType == 'ROSE' ? 'ロゼ' : wine.wineType == 'SPARKLING' ? 'スパークリング' : wine.wineType}"></span>
+        <h3 th:text="${wine.name}"></h3>
+        <p class="wine-producer" th:text="${wine.producer}"></p>
+        <p th:text="${wine.characteristics ?: '特徴未登録'}"></p>
+        <strong th:text="${wine.referencePrice != null ? #numbers.formatInteger(wine.referencePrice,0,'COMMA')+' 円' : '価格未登録'}"></strong>
+      </a>
+    </div>
+  </section>
+</main>
+<script th:inline="javascript">
+(() => {
+  const keyword = document.querySelector('#wine-keyword');
+  const clearKeyword = document.querySelector('#clear-wine-keyword');
+  const type = document.querySelector('#wine-type');
+  const country = document.querySelector('#wine-country');
+  const taste = document.querySelector('#wine-taste');
+  const characteristic = document.querySelector('#wine-characteristic');
+  const budget = document.querySelector('#wine-budget');
+  const cards = [...document.querySelectorAll('#wine-results-cards .recommendation-card')];
+  const heading = document.querySelector('#wine-results-heading');
+  const count = document.querySelector('#wine-results-count');
+  const empty = document.querySelector('#wine-results-empty');
+  const recommendationMode = /*[[${hasRecommendationCriteria}]]*/ false;
+  const normalize = value => String(value || '').normalize('NFKC').toLowerCase().trim();
+  const hasAnyCriteria = () => normalize(keyword.value) || type.value || normalize(country.value) || taste.value || normalize(characteristic.value) || budget.value;
+  const update = () => {
+    const q = normalize(keyword.value);
+    let visible = 0;
+    cards.forEach(card => {
+      const matchesKeyword = !q || normalize(card.dataset.wineName).includes(q) || normalize(card.dataset.wineProducer).includes(q);
+      const matchesType = !type.value || normalize(card.dataset.wineType) === normalize(type.value);
+      const matchesCountry = !normalize(country.value) || normalize(card.dataset.wineCountry).includes(normalize(country.value));
+      const matchesTaste = !taste.value || normalize(card.dataset.wineTaste).includes(normalize(taste.value)) || normalize(card.dataset.wineCharacteristics).includes(normalize(taste.value));
+      const matchesCharacteristic = !normalize(characteristic.value) || normalize(card.dataset.wineCharacteristics).includes(normalize(characteristic.value));
+      const matchesBudget = !budget.value || (card.dataset.winePrice && Number(card.dataset.winePrice) <= Number(budget.value));
+      const show = matchesKeyword && matchesType && matchesCountry && matchesTaste && matchesCharacteristic && matchesBudget;
+      card.hidden = !show;
+      if (show) visible++;
+    });
+    const criteria = hasAnyCriteria();
+    const proposal = type.value || normalize(country.value) || taste.value || normalize(characteristic.value) || budget.value;
+    heading.firstChild.textContent = proposal ? 'おすすめのワイン（' : q ? '検索結果（' : 'ワイン一覧（全';
+    count.textContent = visible;
+    heading.lastChild.textContent = '件）';
+    empty.hidden = visible !== 0;
+    clearKeyword.hidden = !keyword.value;
+  };
+  [keyword, country, characteristic].forEach(input => input.addEventListener('input', update));
+  [type, taste, budget].forEach(input => input.addEventListener('change', update));
+  document.querySelector('#recommend-button').addEventListener('click', update);
+  document.querySelector('#clear-criteria').addEventListener('click', () => { [keyword, country, characteristic, budget].forEach(input => input.value = ''); [type, taste].forEach(input => input.value = ''); update(); });
+  clearKeyword.addEventListener('click', () => { keyword.value = ''; keyword.focus(); update(); });
+  update();
+})();
+</script>
+</body>
+</html>

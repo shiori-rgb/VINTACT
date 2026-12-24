@@ -3,7 +3,7 @@ import com.vintact.vintact.domain.Wine;
 import com.vintact.vintact.service.WineService;
 import org.springframework.stereotype.Controller; import org.springframework.ui.Model; import org.springframework.web.bind.annotation.*;
 import java.util.List; import java.util.Set; import java.util.stream.Collectors;
-@Controller @RequestMapping("/recommendations") public class RecommendationController {
+@Controller @RequestMapping("/legacy-recommendations") public class RecommendationController {
  private final WineService service;
  public RecommendationController(WineService s){service=s;}
  @GetMapping public String recommend(@RequestParam(required=false) String name,@RequestParam(required=false) String producer,@RequestParam(required=false) String country,@RequestParam(required=false) String taste,@RequestParam(required=false) Integer budget,Model m){
